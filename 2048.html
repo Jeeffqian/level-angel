@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2048 - Game Hub</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  min-height: 100vh;
+  background: #07090f;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(250, 180, 60, .12), transparent),
+    radial-gradient(ellipse 60% 40% at 90% 110%, rgba(0, 200, 255, .10), transparent);
+  color: #eef2f7;
+  font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 20px;
+}
+.hidden { display: none !important; }
+
+.screen { width: 100%; max-width: 460px; text-align: center; }
+.title { font-size: 44px; font-weight: 800; color: #f5b942; letter-spacing: 4px; }
+.subtitle { color: #8a94a3; margin: 10px 0 30px; }
+
+.big-btn {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  margin: 16px auto;
+  padding: 20px;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: #fff;
+  background: linear-gradient(160deg, #1a2030, #12161f);
+  border: 1px solid #2a3242;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.big-btn:hover { transform: translateY(-3px); border-color: var(--ac, #f5b942); box-shadow: 0 10px 26px rgba(0,0,0,.5); }
+.big-btn:active { transform: translateY(-1px); }
+.big-btn.accent { --ac: #f5b942; color: #f5b942; }
+.big-btn.green { --ac: #26d07c; color: #26d07c; }
+.big-btn.blue { --ac: #38bdf8; color: #38bdf8; }
+
+.form-card {
+  background: linear-gradient(160deg, #11151f, #0c0f17);
+  border: 1px solid #232a38;
+  border-radius: 16px;
+  padding: 30px 26px;
+  text-align: left;
+}
+.form-card h2 { font-size: 22px; margin-bottom: 18px; color: #f5b942; }
+.form-card label { display: block; font-size: 13px; color: #97a1b0; margin: 14px 0 6px; }
+.form-card input {
+  width: 100%;
+  padding: 12px 14px;
+  font-size: 16px;
+  color: #eef2f7;
+  background: #0a0d14;
+  border: 1px solid #2a3242;
+  border-radius: 8px;
+  outline: none;
+}
+.form-card input:focus { border-color: #f5b942; }
+.msg { min-height: 20px; font-size: 13px; margin-top: 12px; }
+.msg.err { color: #ff6b6b; }
+.msg.ok { color: #26d07c; }
+.link-btn {
+  background: none; border: none; color: #38bdf8; cursor: pointer;
+  font-size: 14px; margin-top: 14px; padding: 4px;
+}
+.link-btn:hover { text-decoration: underline; }
+.back-btn {
+  background: none; border: none; color: #7c8698; cursor: pointer;
+  font-size: 14px; margin-top: 22px;
+}
+.back-btn:hover { color: #aab4c2; }
+
+.user-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  background: #11151f; border: 1px solid #232a38; border-radius: 10px;
+  padding: 10px 16px; margin-bottom: 24px; font-size: 14px;
+}
+.user-bar .name { color: #f5b942; font-weight: 700; }
+.user-bar .logout { background: none; border: none; color: #ff6b6b; cursor: pointer; font-size: 13px; }
+
+/* Game */
+.hud { display: flex; gap: 12px; justify-content: center; margin-bottom: 14px; }
+.hud .box {
+  background: #11151f; border: 1px solid #232a38; border-radius: 10px;
+  padding: 8px 18px; min-width: 90px;
+}
+.hud .box .lbl { font-size: 11px; color: #7c8698; letter-spacing: 1px; }
+.hud .box .val { font-size: 22px; font-weight: 800; color: #f5b942; }
+
+#board {
+  position: relative;
+  width: 440px; max-width: 92vw;
+  aspect-ratio: 1;
+  background: #1a2030;
+  border-radius: 12px;
+  padding: 10px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(4, 1fr);
+  gap: 10px;
+  width: 100%; height: 100%;
+}
+.cell {
+  background: #232a3a;
+  border-radius: 8px;
+}
+.tile {
+  position: absolute;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 8px;
+  font-weight: 800;
+  transition: top .12s ease, left .12s ease;
+  z-index: 2;
+}
+.tile.pop { animation: pop .18s ease; }
+.tile.merge { animation: merge .18s ease; z-index: 3; }
+@keyframes pop { from { transform: scale(0); } to { transform: scale(1); } }
+@keyframes merge { from { transform: scale(1.25); } to { transform: scale(1); } }
+
+.overlay {
+  position: absolute; inset: 0; z-index: 10;
+  background: rgba(7, 9, 15, .78);
+  border-radius: 12px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 16px;
+}
+.overlay h2 { font-size: 34px; }
+.overlay p { color: #97a1b0; }
+.overlay button {
+  padding: 12px 32px; font-size: 16px; font-weight: 700; cursor: pointer;
+  color: #f5b942; background: #1a2030; border: 1px solid #f5b942;
+  border-radius: 10px;
+}
+
+.hint { color: #7c8698; font-size: 13px; margin-top: 16px; line-height: 1.7; }
+.top-row { display: flex; justify-content: space-between; align-items: center; width: 100%; max-width: 440px; margin-bottom: 12px; }
+.mini-btn {
+  padding: 8px 16px; font-size: 13px; cursor: pointer;
+  color: #aab4c2; background: #11151f; border: 1px solid #2a3242; border-radius: 8px;
+}
+.mini-btn:hover { border-color: #f5b942; color: #f5b942; }
+
+/* Leaderboard */
+.lb-list { width: 100%; text-align: left; }
+.lb-row {
+  display: flex; align-items: center; gap: 14px;
+  background: #11151f; border: 1px solid #232a38; border-radius: 10px;
+  padding: 13px 18px; margin-bottom: 10px;
+}
+.lb-row .rank { font-size: 18px; font-weight: 800; width: 36px; color: #7c8698; }
+.lb-row:nth-child(1) .rank { color: #ffd700; }
+.lb-row:nth-child(2) .rank { color: #c0c0c0; }
+.lb-row:nth-child(3) .rank { color: #cd7f32; }
+.lb-row .pname { flex: 1; font-weight: 600; }
+.lb-row .pscore { font-size: 20px; font-weight: 800; color: #f5b942; }
+.lb-empty { color: #7c8698; padding: 30px 0; }
+</style>
+</head>
+<body>
+
+<!-- Screen 1: Main (log in / sign up) -->
+<div class="screen" id="screen-main">
+  <div class="title">2048</div>
+  <div class="subtitle">Join the numbers and get to the 2048 tile!</div>
+  <button class="big-btn green" id="btn-show-login">LOG IN</button>
+  <button class="big-btn blue" id="btn-show-signup">SIGN UP</button>
+</div>
+
+<!-- Screen 2: Login form -->
+<div class="screen hidden" id="screen-login">
+  <div class="form-card">
+    <h2>Log In</h2>
+    <label for="li-name">Name</label>
+    <input id="li-name" type="text" maxlength="20" autocomplete="off">
+    <label for="li-pass">Password</label>
+    <input id="li-pass" type="password" maxlength="40">
+    <div class="msg" id="li-msg"></div>
+    <button class="big-btn green" id="btn-login" style="max-width:100%">Log In</button>
+    <button class="link-btn" id="btn-to-signup">No account yet? Sign up</button>
+  </div>
+  <button class="back-btn" id="btn-back-1">← Back</button>
+</div>
+
+<!-- Screen 3: Signup form -->
+<div class="screen hidden" id="screen-signup">
+  <div class="form-card">
+    <h2>Sign Up</h2>
+    <label for="su-name">Name</label>
+    <input id="su-name" type="text" maxlength="20" autocomplete="off">
+    <label for="su-pass">Password</label>
+    <input id="su-pass" type="password" maxlength="40">
+    <div class="msg" id="su-msg"></div>
+    <button class="big-btn blue" id="btn-signup" style="max-width:100%">Create Account</button>
+    <button class="link-btn" id="btn-to-login">Already have an account? Log in</button>
+  </div>
+  <button class="back-btn" id="btn-back-2">← Back</button>
+</div>
+
+<!-- Screen 4: Menu (game / leaderboard) -->
+<div class="screen hidden" id="screen-menu">
+  <div class="title">2048</div>
+  <div class="subtitle">Welcome back!</div>
+  <div class="user-bar"><span>Player: <span class="name" id="menu-user"></span></span><button class="logout" id="btn-logout">Log out</button></div>
+  <button class="big-btn accent" id="btn-game">PLAY GAME</button>
+  <button class="big-btn" id="btn-leaderboard">LEADERBOARD</button>
+</div>
+
+<!-- Screen 5: Game -->
+<div class="screen hidden" id="screen-game">
+  <div class="top-row">
+    <button class="mini-btn" id="btn-game-back">← Menu</button>
+    <button class="mini-btn" id="btn-new-game">New Game</button>
+  </div>
+  <div class="hud">
+    <div class="box"><div class="lbl">SCORE</div><div class="val" id="g-score">0</div></div>
+    <div class="box"><div class="lbl">BEST</div><div class="val" id="g-best">0</div></div>
+  </div>
+  <div id="board">
+    <div id="grid"></div>
+    <div class="overlay hidden" id="ov-over">
+      <h2 id="over-title">Game Over!</h2>
+      <p id="over-score"></p>
+      <button id="btn-try-again">Try Again</button>
+    </div>
+  </div>
+  <div class="hint">Arrow keys / WASD to move &nbsp;·&nbsp; swipe on mobile<br>Reach the <b>2048</b> tile to win!</div>
+</div>
+
+<!-- Screen 6: Leaderboard -->
+<div class="screen hidden" id="screen-lb">
+  <div class="title" style="font-size:30px;">LEADERBOARD</div>
+  <div class="subtitle">Top scores of all players</div>
+  <div class="lb-list" id="lb-list"></div>
+  <button class="back-btn" id="btn-lb-back">← Back to Menu</button>
+</div>
+
+<script>
+"use strict";
+
+/* ============ Accounts & Leaderboard (localStorage) ============ */
+const Store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+
+function getUsers() { return Store.get("g2048_users", {}); }
+function saveUsers(u) { Store.set("g2048_users", u); }
+
+function hashPass(pass) {
+  // simple deterministic hash (client-side only, demo purpose)
+  let h = 5381;
+  for (let i = 0; i < pass.length; i++) h = ((h << 5) + h + pass.charCodeAt(i)) >>> 0;
+  return "h" + h.toString(36);
+}
+
+function signup(name, pass) {
+  name = name.trim();
+  if (!name) return { ok: false, err: "Please enter a name." };
+  if (pass.length < 3) return { ok: false, err: "Password must be at least 3 characters." };
+  const users = getUsers();
+  if (Object.prototype.hasOwnProperty.call(users, name.toLowerCase()))
+    return { ok: false, err: "That name is already taken — please choose another name." };
+  users[name.toLowerCase()] = { name: name, pass: hashPass(pass), best: 0 };
+  saveUsers(users);
+  return { ok: true };
+}
+
+function login(name, pass) {
+  const users = getUsers();
+  const u = users[name.trim().toLowerCase()];
+  if (!u) return { ok: false, err: "No account with that name. Please sign up first." };
+  if (u.pass !== hashPass(pass)) return { ok: false, err: "Wrong password. Try again." };
+  return { ok: true, user: u };
+}
+
+function getSession() { return Store.get("g2048_session", null); }
+function setSession(nameLower) { Store.set("g2048_session", nameLower); }
+function clearSession() { localStorage.removeItem("g2048_session"); }
+
+function getUser(nameLower) { return getUsers()[nameLower] || null; }
+function saveBest(nameLower, score) {
+  const users = getUsers();
+  if (users[nameLower] && score > users[nameLower].best) { users[nameLower].best = score; saveUsers(users); }
+}
+function getLeaderboard() {
+  const users = getUsers();
+  return Object.values(users)
+    .map(u => ({ name: u.name, best: u.best }))
+    .sort((a, b) => b.best - a.best)
+    .slice(0, 10);
+}
+
+/* ============ Screens ============ */
+const $ = id => document.getElementById(id);
+const screens = ["screen-main", "screen-login", "screen-signup", "screen-menu", "screen-game", "screen-lb"];
+let currentUserName = null; // lowercase key
+
+function show(id) {
+  screens.forEach(s => $(s).classList.toggle("hidden", s !== id));
+  window.scrollTo(0, 0);
+}
+
+function enterMenu() {
+  $("menu-user").textContent = getUser(currentUserName).name;
+  show("screen-menu");
+}
+
+function resumeIfLoggedIn() {
+  const s = getSession();
+  if (s && getUser(s)) { currentUserName = s; enterMenu(); }
+}
+resumeIfLoggedIn();
+
+$("btn-show-login").onclick = () => { $("li-msg").textContent = ""; show("screen-login"); };
+$("btn-show-signup").onclick = () => { $("su-msg").textContent = ""; show("screen-signup"); };
+$("btn-to-signup").onclick = () => show("screen-signup");
+$("btn-to-login").onclick = () => show("screen-login");
+$("btn-back-1").onclick = () => show("screen-main");
+$("btn-back-2").onclick = () => show("screen-main");
+
+$("btn-signup").onclick = doSignup;
+$("su-pass").addEventListener("keydown", e => { if (e.key === "Enter") doSignup(); });
+function doSignup() {
+  const name = $("su-name").value, pass = $("su-pass").value;
+  const r = signup(name, pass);
+  const m = $("su-msg");
+  if (!r.ok) { m.textContent = r.err; m.className = "msg err"; return; }
+  m.textContent = "Account created! You can log in now.";
+  m.className = "msg ok";
+  $("su-name").value = ""; $("su-pass").value = "";
+  setTimeout(() => { $("li-msg").textContent = ""; show("screen-login"); }, 600);
+}
+
+$("btn-login").onclick = doLogin;
+$("li-pass").addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
+function doLogin() {
+  const name = $("li-name").value, pass = $("li-pass").value;
+  const r = login(name, pass);
+  const m = $("li-msg");
+  if (!r.ok) { m.textContent = r.err; m.className = "msg err"; return; }
+  currentUserName = r.user.name.toLowerCase();
+  setSession(currentUserName);
+  $("li-name").value = ""; $("li-pass").value = "";
+  enterMenu();
+}
+
+$("btn-logout").onclick = () => { clearSession(); currentUserName = null; show("screen-main"); };
+$("btn-game").onclick = () => { show("screen-game"); game.newGame(); };
+$("btn-leaderboard").onclick = renderLeaderboard;
+$("btn-lb-back").onclick = enterMenu;
+
+function renderLeaderboard() {
+  const list = getLeaderboard();
+  const el = $("lb-list");
+  if (!list.length || list.every(r => !r.best)) {
+    el.innerHTML = '<div class="lb-empty">No scores yet — be the first to play!</div>';
+  } else {
+    el.innerHTML = list.map((r, i) =>
+      '<div class="lb-row"><span class="rank">#' + (i + 1) + '</span><span class="pname">' +
+      r.name.replace(/[<>&]/g, "") + '</span><span class="pscore">' + r.best + '</span></div>'
+    ).join("");
+  }
+  show("screen-lb");
+}
+
+/* ============ 2048 Game ============ */
+const TILE_COLORS = {
+  2:    ["#eee4da", "#776e65"], 4:    ["#ede0c8", "#776e65"],
+  8:    ["#f2b179", "#f9f6f2"], 16:   ["#f59563", "#f9f6f2"],
+  32:   ["#f67c5f", "#f9f6f2"], 64:   ["#f65e3b", "#f9f6f2"],
+  128:  ["#edcf72", "#f9f6f2"], 256:  ["#edcc61", "#f9f6f2"],
+  512:  ["#edc850", "#f9f6f2"], 1024: ["#edc53f", "#f9f6f2"],
+  2048: ["#edc22e", "#f9f6f2"]
+};
+
+const game = {
+  grid: [], score: 0, best: getUser(getSession() || "") ? getUser(getSession()).best : 0,
+  over: false, won: false, keepPlaying: false,
+  tilesEl: [],
+
+  init() {
+    const gridEl = $("grid");
+    gridEl.innerHTML = "";
+    for (let i = 0; i < 16; i++) { const c = document.createElement("div"); c.className = "cell"; gridEl.appendChild(c); }
+    $("btn-new-game").onclick = () => this.newGame();
+    $("btn-try-again").onclick = () => this.newGame();
+    $("btn-game-back").onclick = () => { enterMenu(); };
+
+    // keyboard
+    document.addEventListener("keydown", e => {
+      if ($("screen-game").classList.contains("hidden")) return;
+      const map = { ArrowLeft: "L", ArrowRight: "R", ArrowUp: "U", ArrowDown: "D",
+                    KeyA: "L", KeyD: "R", KeyW: "U", KeyS: "D" };
+      if (map[e.code]) { e.preventDefault(); this.move(map[e.code]); }
+    });
+
+    // touch swipe
+    const board = $("board");
+    let sx = 0, sy = 0, active = false;
+    board.addEventListener("touchstart", e => { const t = e.changedTouches[0]; sx = t.clientX; sy = t.clientY; active = true; }, { passive: true });
+    board.addEventListener("touchmove", e => e.preventDefault(), { passive: false });
+    board.addEventListener("touchend", e => {
+      if (!active) return; active = false;
+      const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+      if (Math.abs(dx) > Math.abs(dy)) this.move(dx > 0 ? "R" : "L");
+      else this.move(dy > 0 ? "D" : "U");
+    }, { passive: true });
+  },
+
+  newGame() {
+    this.grid = Array.from({ length: 4 }, () => Array(4).fill(0));
+    this.score = 0; this.over = false; this.won = false; this.keepPlaying = false;
+    this.addRandom(); this.addRandom();
+    $("ov-over").classList.add("hidden");
+    this.updateHUD(); this.render(true);
+  },
+
+  addRandom() {
+    const empty = [];
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) if (!this.grid[r][c]) empty.push([r, c]);
+    if (!empty.length) return;
+    const [r, c] = empty[Math.floor(Math.random() * empty.length)];
+    this.grid[r][c] = Math.random() < 0.9 ? 2 : 4;
+  },
+
+  updateHUD() {
+    $("g-score").textContent = this.score;
+    const u = getUser(currentUserName);
+    const best = u ? u.best : 0;
+    $("g-best").textContent = best;
+  },
+
+  render(allPop) {
+    const board = $("board");
+    board.querySelectorAll(".tile").forEach(t => t.remove());
+    const bw = board.clientWidth - 20; // padding 10*2
+    const gap = 10, cell = (bw - gap * 3) / 4;
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 4; c++) {
+        const v = this.grid[r][c];
+        if (!v) continue;
+        const el = document.createElement("div");
+        el.className = "tile" + (allPop ? " pop" : "");
+        const [bg, fg] = TILE_COLORS[v] || ["#3c3a32", "#f9f6f2"];
+        el.style.background = bg; el.style.color = fg;
+        el.style.width = cell + "px"; el.style.height = cell + "px";
+        el.style.left = (10 + c * (cell + gap)) + "px";
+        el.style.top = (10 + r * (cell + gap)) + "px";
+        el.style.fontSize = (v >= 1024 ? cell * 0.3 : v >= 128 ? cell * 0.38 : cell * 0.45) + "px";
+        el.textContent = v;
+        board.appendChild(el);
+      }
+    }
+  },
+
+  move(dir) {
+    if (this.over || (this.won && !this.keepPlaying)) return;
+    const before = JSON.stringify(this.grid);
+    let moved = false, gained = 0;
+
+    const getLine = i => {
+      const line = [];
+      for (let k = 0; k < 4; k++) {
+        if (dir === "L") line.push(this.grid[i][k]);
+        if (dir === "R") line.push(this.grid[i][3 - k]);
+        if (dir === "U") line.push(this.grid[k][i]);
+        if (dir === "D") line.push(this.grid[3 - k][i]);
+      }
+      return line;
+    };
+    const setLine = (i, line) => {
+      for (let k = 0; k < 4; k++) {
+        if (dir === "L") this.grid[i][k] = line[k];
+        if (dir === "R") this.grid[i][3 - k] = line[k];
+        if (dir === "U") this.grid[k][i] = line[k];
+        if (dir === "D") this.grid[3 - k][i] = line[k];
+      }
+    };
+
+    for (let i = 0; i < 4; i++) {
+      let line = getLine(i).filter(v => v);
+      for (let k = 0; k < line.length - 1; k++) {
+        if (line[k] === line[k + 1]) {
+          line[k] *= 2; gained += line[k];
+          line.splice(k + 1, 1);
+          if (line[k] === 2048) this.won = true;
+        }
+      }
+      while (line.length < 4) line.push(0);
+      setLine(i, line);
+    }
+
+    moved = JSON.stringify(this.grid) !== before;
+    if (!moved) return;
+
+    this.score += gained;
+    this.addRandom();
+    this.updateHUD();
+    this.render(false);
+
+    if (this.won && !this.keepPlaying) {
+      $("over-title").textContent = "You Win! 🎉";
+      $("over-score").textContent = "Score: " + this.score;
+      $("btn-try-again").textContent = "Keep Playing";
+      $("ov-over").classList.remove("hidden");
+      $("btn-try-again").onclick = () => { this.keepPlaying = true; $("ov-over").classList.add("hidden"); };
+      return;
+    }
+
+    if (this.isDead()) {
+      this.over = true;
+      saveBest(currentUserName, this.score);
+      this.updateHUD();
+      $("over-title").textContent = "Game Over!";
+      $("over-score").textContent = "Score: " + this.score;
+      $("btn-try-again").textContent = "Try Again";
+      $("btn-try-again").onclick = () => this.newGame();
+      $("ov-over").classList.remove("hidden");
+    } else if (gained > 0) {
+      saveBest(currentUserName, this.score); // keep best updated live
+    }
+  },
+
+  isDead() {
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
+      if (!this.grid[r][c]) return false;
+      if (c < 3 && this.grid[r][c] === this.grid[r][c + 1]) return false;
+      if (r < 3 && this.grid[r][c] === this.grid[r + 1][c]) return false;
+    }
+    return true;
+  }
+};
+
+game.init();
+window.addEventListener("resize", () => { if (!$("screen-game").classList.contains("hidden")) game.render(false); });
+</script>
+</body>
+</html>
