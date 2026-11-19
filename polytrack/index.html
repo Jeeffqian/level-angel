@@ -1,0 +1,1189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Polytrack Leaderboard — Time Trial Records</title>
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --bg:#f4f5f7;
+    --panel:#ffffff;
+    --ink:#14161b;
+    --ink2:#4a515e;
+    --muted:#8b93a1;
+    --line:#e5e8ed;
+    --line2:#eef0f4;
+    --accent:#d81f3f;
+    --accent-dk:#b3172f;
+    --accent-soft:#fff0f2;
+    --ok:#0d7a4d;
+    --ok-soft:#e9f7f0;
+    --warn:#a96206;
+    --warn-soft:#fdf4e3;
+    --shadow:0 1px 2px rgba(20,22,27,.05), 0 8px 24px -16px rgba(20,22,27,.25);
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  }
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  h1,h2,h3{margin:0;letter-spacing:-.015em}
+  [hidden]{display:none !important}
+  .wrap{max-width:1160px;margin:0 auto;padding:0 24px}
+
+  /* ---------- top bar ---------- */
+  .topbar{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.92);backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--line)}
+  .topbar-inner{display:flex;align-items:center;justify-content:space-between;gap:16px;height:66px}
+  .brand{display:flex;align-items:center;gap:12px;min-width:0}
+  .mark{width:34px;height:34px;border-radius:9px;background:var(--ink);display:grid;place-items:center;flex:none}
+  .brand h1{font-size:16px;font-weight:650}
+  .brand p{margin:0;font-size:12px;color:var(--muted)}
+  .pill{font-size:12px;color:var(--ink2);border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);display:inline-block}
+
+  /* ---------- tabs ---------- */
+  .tabs{display:inline-flex;gap:4px;background:#eceef2;padding:4px;border-radius:11px;margin:20px 0 22px}
+  .tab{appearance:none;border:0;background:transparent;color:var(--ink2);font:inherit;font-size:13.5px;font-weight:550;padding:7px 15px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;transition:.15s}
+  .tab:hover{color:var(--ink)}
+  .tab.active{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(20,22,27,.12)}
+  .tab svg{opacity:.6}
+  .tab .count{font:600 11px/1 var(--mono);background:var(--accent);color:#fff;border-radius:999px;padding:3px 6px;min-width:18px;text-align:center}
+  .tab .count[data-zero="1"]{background:#cfd4dc;color:#fff}
+
+  .view{display:none;padding-bottom:60px}
+  .view.active{display:block}
+
+  /* ---------- stats ---------- */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 15px}
+  .stat .k{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600}
+  .stat .v{font:600 21px/1.2 var(--mono);margin-top:5px;letter-spacing:-.02em}
+  .stat .s{font-size:12px;color:var(--muted);margin-top:2px}
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+  .card-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line2)}
+  .card-head h2{font-size:14px;font-weight:650;letter-spacing:.01em}
+  .hint{font-size:12px;color:var(--muted)}
+
+  /* ---------- filters ---------- */
+  .filterbar{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap}
+  .chips{display:flex;gap:7px;flex-wrap:wrap}
+  .chip{appearance:none;border:1px solid var(--line);background:#fff;color:var(--ink2);font:inherit;font-size:13px;font-weight:500;padding:6px 12px;border-radius:999px;cursor:pointer;transition:.15s}
+  .chip:hover{border-color:#cfd5de;color:var(--ink)}
+  .chip.active{background:var(--ink);border-color:var(--ink);color:#fff}
+  input[type=search],input[type=text],textarea,select{font:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:9px;padding:9px 12px;outline:none;transition:.15s;width:100%}
+  input:focus,textarea:focus,select:focus{border-color:#b9c0cc;box-shadow:0 0 0 3px rgba(20,22,27,.06)}
+  select{appearance:none;background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4.5L6 8.5L10 4.5' fill='none' stroke='%236b7280' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px;cursor:pointer}
+  #search{width:230px;flex:none}
+  textarea{resize:vertical;min-height:74px}
+
+  /* ---------- podium ---------- */
+  .podium{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+  .pcard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px 16px;position:relative;overflow:hidden}
+  .pcard::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--line)}
+  .pcard.p1::before{background:#c9a227}
+  .pcard.p2::before{background:#9aa4b2}
+  .pcard.p3::before{background:#b07a4a}
+  .pcard .medal{font:700 11px/1 var(--mono);color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+  .pcard .drv{font-size:15px;font-weight:650;margin-top:4px;display:flex;align-items:center;gap:7px}
+  .pcard .tm{font:600 24px/1.1 var(--mono);letter-spacing:-.03em;margin-top:6px}
+  .pcard .meta{font-size:12px;color:var(--muted);margin-top:3px}
+  .tracks-leaders{display:grid;grid-template-columns:repeat(auto-fit,minmax(198px,1fr));gap:12px;margin-bottom:16px}
+
+  /* ---------- table ---------- */
+  .table-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:650;padding:10px 14px;border-bottom:1px solid var(--line);background:#fbfcfd;white-space:nowrap}
+  td{padding:11px 14px;border-bottom:1px solid var(--line2);vertical-align:middle}
+  tbody tr:last-child td{border-bottom:0}
+  tbody tr:hover{background:#fafbfc}
+  .num{font-family:var(--mono)}
+  .rank{font:650 14px/1 var(--mono);color:var(--muted);width:52px}
+  .rank.r1{color:#a8871f}.rank.r2{color:#7c8695}.rank.r3{color:#996742}
+  .drv-cell{display:flex;align-items:center;gap:9px;min-width:150px}
+  .avatar{width:26px;height:26px;border-radius:50%;background:#eef1f5;color:var(--ink2);display:grid;place-items:center;font-size:11px;font-weight:700;flex:none;text-transform:uppercase}
+  .time{font:600 14.5px/1 var(--mono);letter-spacing:-.02em}
+  .gap{font:13px/1 var(--mono);color:var(--muted)}
+  .badge{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;border-radius:999px;padding:3px 9px;white-space:nowrap}
+  .badge.ok{background:var(--ok-soft);color:var(--ok)}
+  .badge.pending{background:var(--warn-soft);color:var(--warn)}
+  .badge.rej{background:#f0f1f4;color:#7d8592}
+  .thumb{width:66px;height:38px;object-fit:cover;border-radius:6px;border:1px solid var(--line);cursor:zoom-in;display:block;background:#f2f4f7}
+  .thumb-none{width:66px;height:38px;border-radius:6px;border:1px dashed var(--line);display:grid;place-items:center;font-size:10px;color:var(--muted)}
+  .group-row td{padding:9px 14px;background:#fafbfc;border-top:1px solid var(--line);border-bottom:1px solid var(--line2);font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;font-weight:700;color:var(--ink2)}
+  .group-row td span{color:var(--muted);font-weight:600;letter-spacing:.02em;text-transform:none;font-size:11.5px;margin-left:6px}
+
+  .empty{padding:46px 20px;text-align:center;color:var(--muted);font-size:13.5px;line-height:1.6}
+  .empty strong{display:block;color:var(--ink);font-size:14.5px;margin-bottom:4px}
+
+  /* ---------- buttons ---------- */
+  .btn{appearance:none;font:inherit;font-size:13.5px;font-weight:550;border-radius:9px;padding:9px 15px;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);transition:.15s;display:inline-flex;align-items:center;gap:7px}
+  .btn:hover{background:#fafbfc;border-color:#cfd5de}
+  .btn-primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn-primary:hover{background:var(--accent-dk);border-color:var(--accent-dk)}
+  .btn-sm{padding:6px 11px;font-size:12.5px}
+  .btn-ok{color:var(--ok);border-color:#cfe8dc;background:var(--ok-soft)}
+  .btn-ok:hover{background:#ddf2e8;border-color:#b9dfcf}
+  .btn-danger{color:var(--accent);border-color:#f3d2d7;background:#fff}
+  .btn-danger:hover{background:var(--accent-soft);border-color:#eab8c0}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+
+  /* ---------- form ---------- */
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px;padding:18px}
+  .field{display:flex;flex-direction:column;gap:6px}
+  .field.full{grid-column:1/-1}
+  .label{font-size:12.5px;font-weight:600;color:var(--ink2)}
+  .label .req{color:var(--accent)}
+  .help{font-size:11.5px;color:var(--muted)}
+  .err{font-size:11.5px;color:var(--accent);min-height:15px}
+  .drop{border:1.5px dashed #d5dae2;border-radius:11px;background:#fbfcfd;padding:22px;text-align:center;cursor:pointer;transition:.15s;position:relative}
+  .drop:hover,.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+  .drop .big{font-size:13.5px;font-weight:600}
+  .drop .sub{font-size:12px;color:var(--muted);margin-top:2px}
+  .drop input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer}
+  .shot-preview{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:11px;padding:10px;background:#fbfcfd}
+  .shot-preview img{width:132px;height:75px;object-fit:cover;border-radius:7px;border:1px solid var(--line);display:block}
+  .form-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 18px;border-top:1px solid var(--line2);background:#fbfcfd;border-radius:0 0 14px 14px}
+
+  /* ---------- submit layout + proof guide ---------- */
+  .submit-layout{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:16px;align-items:start}
+  .guide{overflow:hidden}
+  .ex{position:relative;background:#0f1626;border-top:1px solid var(--line2)}
+  .ex img{width:100%;display:block;cursor:zoom-in;transition:filter .15s}
+  .ex img:hover{filter:brightness(1.05)}
+  .ex .tag{position:absolute;top:8px;right:8px;background:rgba(11,16,28,.82);color:#fff;font-size:9.5px;font-weight:700;letter-spacing:.06em;padding:3px 7px;border-radius:5px;pointer-events:none}
+  .ex .cap{padding:9px 14px 11px;font-size:11.5px;color:var(--muted);line-height:1.45;background:#fff;border-bottom:1px solid var(--line2)}
+  .ex .cap b{display:block;color:var(--ink);font-size:12px;font-weight:650;margin-bottom:1px}
+  .gbody{padding:14px 16px 16px}
+  .guide h3{font-size:13px;font-weight:650;margin-bottom:6px}
+  .rules{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .rules li{display:grid;grid-template-columns:17px 1fr;gap:8px;font-size:12.5px;line-height:1.42;color:var(--ink2)}
+  .rules li b{color:var(--ink);font-weight:600}
+  .rules .n{width:16px;height:16px;border-radius:50%;background:#eef1f5;color:var(--ink2);font:700 9.5px/16px var(--mono);text-align:center;margin-top:2px}
+  .warnbox{margin-top:12px;border-top:1px solid var(--line2);padding-top:11px;font-size:11.5px;color:var(--muted);line-height:1.45}
+  .warnbox strong{color:var(--accent);font-weight:650}
+
+  /* ---------- verification checklist ---------- */
+  .checks{display:grid;gap:4px;margin-top:9px;padding-top:9px;border-top:1px dashed var(--line2)}
+  .checks label{display:flex;align-items:flex-start;gap:7px;font-size:12px;color:var(--ink2);cursor:pointer;line-height:1.4}
+  .checks input{appearance:none;width:15px;height:15px;border:1.5px solid #cbd2dc;border-radius:4px;flex:none;margin:1px 0 0;cursor:pointer;position:relative;transition:.13s;background:#fff}
+  .checks input:hover{border-color:#a9b2bf}
+  .checks input:checked{background:var(--ok);border-color:var(--ok)}
+  .checks input:checked::after{content:"";position:absolute;left:4px;top:1px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(42deg)}
+  .checks input:focus-visible{outline:2px solid rgba(20,22,27,.25);outline-offset:1px}
+
+  /* ---------- operator ---------- */
+  .queue{display:grid;gap:12px;padding:16px 18px}
+  .qcard{display:grid;grid-template-columns:150px 1fr auto;gap:14px;align-items:start;border:1px solid var(--line);border-radius:11px;padding:11px;background:#fff}
+  .qcard img{width:150px;height:90px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:zoom-in;display:block}
+  .qcard .drv{font-weight:650;font-size:14.5px}
+  .qcard .tm{font:600 19px/1.2 var(--mono);margin-top:3px}
+  .qcard .sub{font-size:12px;color:var(--muted);margin-top:2px}
+  .qcard .acts{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+  .tools{display:flex;flex-wrap:wrap;gap:8px;padding:16px 18px;border-top:1px solid var(--line2)}
+  .storage{margin-left:auto;font:12px/1 var(--mono);color:var(--muted);align-self:center}
+  .meter{height:5px;width:110px;border-radius:99px;background:var(--line2);overflow:hidden;display:inline-block;vertical-align:middle;margin-left:8px}
+  .meter i{display:block;height:100%;background:var(--ok);border-radius:99px}
+  .meter i.warn{background:#e0a02a}.meter i.hot{background:var(--accent)}
+  .note{display:flex;gap:9px;font-size:12.5px;color:var(--ink2);background:#f7f8fa;border:1px solid var(--line2);border-radius:10px;padding:11px 13px;line-height:1.5;margin-top:14px}
+  .note strong{font-weight:650}
+  .opbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line2);background:#fbfcfd;border-radius:14px 14px 0 0}
+  .opbar .who{font-size:12.5px;color:var(--ink2);display:flex;align-items:center;gap:7px}
+  .lockdot{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+
+  /* ---------- number lock ---------- */
+  .lockwrap{display:grid;place-items:center;padding:26px 20px 50px}
+  .lockcard{width:100%;max-width:330px;text-align:center}
+  .lockbadge{width:46px;height:46px;border-radius:13px;background:#eef1f5;display:grid;place-items:center;margin:0 auto 12px}
+  .lockcard h2{font-size:16px;font-weight:650}
+  .lockcard p.sub{margin:4px 0 0;font-size:12.5px;color:var(--muted)}
+  .pins{display:flex;gap:11px;justify-content:center;margin:20px 0 4px}
+  .pin{width:11px;height:11px;border-radius:50%;border:1.5px solid #c8cfd9;background:#fff;transition:.12s}
+  .pin.on{background:var(--ink);border-color:var(--ink);transform:scale(1.08)}
+  .lockmsg{min-height:18px;font-size:12px;color:var(--accent);margin-top:6px}
+  .keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:12px}
+  .key{height:54px;border-radius:11px;border:1px solid var(--line);background:#fff;font:600 18px/1 var(--mono);color:var(--ink);cursor:pointer;transition:.12s}
+  .key:hover{background:#f7f8fa;border-color:#cfd5de}
+  .key:active{transform:scale(.97)}
+  .key.fn{font-size:12px;font-weight:600;color:var(--ink2);font-family:inherit}
+  .shake{animation:shake .32s}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+
+  /* ---------- modal + toast ---------- */
+  .modal{position:fixed;inset:0;z-index:90;display:none;place-items:center;padding:28px;background:rgba(17,19,24,.62);backdrop-filter:blur(3px)}
+  .modal.open{display:grid}
+  .modal-card{background:#fff;border-radius:14px;max-width:960px;width:100%;overflow:hidden;box-shadow:0 30px 80px -20px rgba(0,0,0,.45)}
+  .modal-card img{width:100%;display:block;max-height:70vh;object-fit:contain;background:#111}
+  .modal-body{padding:15px 18px;display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap}
+  .modal-body .t{font-size:15px;font-weight:650}
+  .modal-body .m{font-size:12.5px;color:var(--muted);margin-top:2px}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,14px);background:var(--ink);color:#fff;font-size:13.5px;padding:11px 17px;border-radius:10px;opacity:0;pointer-events:none;transition:.22s;z-index:100;max-width:min(520px,90vw);text-align:center}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast.bad{background:var(--accent)}
+  footer{border-top:1px solid var(--line);color:var(--muted);font-size:12px;padding:18px 0 40px;margin-top:8px}
+
+  @media (max-width:900px){
+    .submit-layout{grid-template-columns:1fr}
+    .stats{grid-template-columns:1fr 1fr}
+    .podium{grid-template-columns:1fr}
+    .form-grid{grid-template-columns:1fr}
+    .qcard{grid-template-columns:1fr}
+    .qcard img{width:100%;height:auto}
+    .qcard .acts{justify-content:flex-start}
+    #search{width:100%}
+    .tracks-leaders{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <div class="brand">
+      <div class="mark">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round">
+          <path d="M5 21V4"/><path d="M5 5h11l-2.2 3.6L16 12H5"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Polytrack Leaderboard</h1>
+        <p>Time-trial records · screenshot verified</p>
+      </div>
+    </div>
+    <span class="pill"><span class="dot"></span> saved on this device</span>
+  </div>
+</header>
+
+<div class="wrap">
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-view="board" role="tab">Leaderboard</button>
+    <button class="tab" data-view="submit" role="tab">Submit a record</button>
+    <button class="tab" data-view="operator" role="tab">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+        <rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+      </svg>
+      Operator <span class="count" id="pendingCount" data-zero="1">0</span>
+    </button>
+  </nav>
+
+  <!-- ============ BOARD ============ -->
+  <section class="view active" id="view-board">
+    <div class="stats" id="stats"></div>
+
+    <div class="filterbar">
+      <div class="chips" id="chips"></div>
+      <input type="search" id="search" placeholder="Search driver…" autocomplete="off">
+    </div>
+
+    <div id="podium"></div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>Standings</h2>
+        <span class="hint" id="boardHint"></span>
+      </div>
+      <div class="table-wrap" id="tableWrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:56px">#</th>
+              <th>Driver</th>
+              <th>Lap time</th>
+              <th>Gap</th>
+              <th>Track</th>
+              <th>Proof</th>
+              <th>Set on</th>
+            </tr>
+          </thead>
+          <tbody id="boardBody"></tbody>
+        </table>
+      </div>
+      <div class="empty" id="boardEmpty">
+        <strong>Nobody on the board yet</strong>
+        Records appear here only after the operator approves the screenshot.
+        <br>
+        <button class="btn btn-primary btn-sm" data-goto="submit" style="margin-top:14px">Submit a record</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SUBMIT ============ -->
+  <section class="view" id="view-submit">
+    <div class="submit-layout">
+      <div class="card">
+        <div class="card-head">
+          <h2>Submit a lap record</h2>
+          <span class="hint">Name, time and screenshot required</span>
+        </div>
+        <form id="submitForm" novalidate autocomplete="off">
+          <div class="form-grid">
+            <div class="field">
+              <label class="label" for="fDriver">Your name <span class="req">*</span></label>
+              <input id="fDriver" type="text" maxlength="24" placeholder="e.g. itzrealme">
+              <div class="err" id="eDriver"></div>
+            </div>
+
+            <div class="field">
+              <label class="label" for="fTrack">Track <span class="req">*</span></label>
+              <select id="fTrack">
+                <option value="">Choose a track…</option>
+              </select>
+              <div class="err" id="eTrack"></div>
+            </div>
+
+            <div class="field">
+              <label class="label" for="fTime">Lap time <span class="req">*</span></label>
+              <input id="fTime" type="text" inputmode="decimal" placeholder="0:40.055">
+              <div class="err" id="eTime"></div>
+            </div>
+
+            <div class="field">
+              <label class="label" for="fNote">Note for the operator</label>
+              <input id="fNote" type="text" maxlength="120" placeholder="optional">
+              <div class="err"></div>
+            </div>
+
+            <div class="field full">
+              <label class="label">Screenshot <span class="req">*</span></label>
+              <div id="drop" class="drop">
+                <div class="big">Drop your screenshot here, or click to browse</div>
+                <div class="sub">PNG / JPG / WebP — one of the two screens shown on the right</div>
+                <input type="file" id="fShot" accept="image/png,image/jpeg,image/webp">
+              </div>
+              <div id="shotBox" hidden>
+                <div class="shot-preview">
+                  <img id="shotImg" alt="Screenshot preview">
+                  <div style="flex:1">
+                    <div style="font-size:13px;font-weight:600">Screenshot attached</div>
+                    <div class="help" id="shotMeta"></div>
+                  </div>
+                  <button type="button" class="btn btn-sm" id="shotClear">Remove</button>
+                </div>
+              </div>
+              <div class="err" id="eShot"></div>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <span class="hint">Goes to the operator for approval first.</span>
+            <div style="display:flex;gap:8px">
+              <button type="reset" class="btn" id="formReset">Clear</button>
+              <button type="submit" class="btn btn-primary">Submit record</button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <aside class="card guide">
+        <div class="card-head" style="padding:15px 16px">
+          <h2>What a valid screenshot looks like</h2>
+        </div>
+
+        <div class="ex">
+          <img src="proof-run.png" id="ex1" alt="Accepted example: Polytrack end-of-run screen showing Summer 1 and 0:40.055">
+          <span class="tag">ACCEPTED · 1</span>
+          <div class="cap"><b>End-of-run screen</b>Track banner, final time in the middle, record and difference at the bottom.</div>
+        </div>
+
+        <div class="ex">
+          <img src="proof-board.jpg" id="ex2" alt="Accepted example: in-game leaderboard and personal best screen for Summer 1">
+          <span class="tag">ACCEPTED · 2</span>
+          <div class="cap"><b>Leaderboard / personal best screen</b>Shows your name, your place and your best time on that track.</div>
+        </div>
+
+        <div class="gbody">
+          <h3>Check before you submit</h3>
+          <ul class="rules">
+            <li><span class="n">1</span><span><b>Name and track visible</b> — the same track you picked in the form.</span></li>
+            <li><span class="n">2</span><span><b>Time legible</b> — it must match, to the millisecond, what you typed.</span></li>
+            <li><span class="n">3</span><span><b>Full screen</b> — not cropped to just the numbers, not a photo of a screen.</span></li>
+            <li><span class="n">4</span><span><b>Untouched</b> — no editing, no overlays, no time typed over the image.</span></li>
+          </ul>
+          <div class="warnbox">
+            <strong>Rejected:</strong> cropped numbers, screenshots of screenshots, or a time that doesn't match the image. Tracks outside the 17 listed aren't accepted.
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============ OPERATOR ============ -->
+  <section class="view" id="view-operator">
+
+    <div class="lockwrap" id="lockScreen">
+      <div class="lockcard" id="lockCard">
+        <div class="lockbadge">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4a515e" stroke-width="2" stroke-linecap="round">
+            <rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.4" fill="#4a515e" stroke="none"/>
+          </svg>
+        </div>
+        <h2>Operator mode</h2>
+        <p class="sub">Enter the 6-digit code to review submissions.</p>
+        <div class="pins" id="pins"></div>
+        <div class="lockmsg" id="lockMsg"></div>
+        <div class="keypad">
+          <button class="key" data-d="1">1</button>
+          <button class="key" data-d="2">2</button>
+          <button class="key" data-d="3">3</button>
+          <button class="key" data-d="4">4</button>
+          <button class="key" data-d="5">5</button>
+          <button class="key" data-d="6">6</button>
+          <button class="key" data-d="7">7</button>
+          <button class="key" data-d="8">8</button>
+          <button class="key" data-d="9">9</button>
+          <button class="key fn" data-k="clear">Clear</button>
+          <button class="key" data-d="0">0</button>
+          <button class="key fn" data-k="back">⌫</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="opPanel" hidden>
+      <div class="card" style="margin-bottom:16px">
+        <div class="opbar">
+          <div class="who"><span class="lockdot"></span> Operator signed in · only you can see this</div>
+          <button class="btn btn-sm" id="btnLock">Lock</button>
+        </div>
+        <div class="card-head">
+          <h2>Waiting for approval</h2>
+          <span class="hint">Tick all three checks to enable Approve</span>
+        </div>
+        <div class="queue" id="queue"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>All submissions</h2>
+          <span class="hint" id="archiveHint"></span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Driver</th><th>Track</th><th>Lap time</th><th>Status</th><th>Proof</th><th>Submitted</th><th style="text-align:right">Actions</th></tr>
+            </thead>
+            <tbody id="archiveBody"></tbody>
+          </table>
+        </div>
+        <div class="tools">
+          <button class="btn btn-sm" id="btnExport">Export JSON</button>
+          <button class="btn btn-sm" id="btnImport">Import JSON</button>
+          <input type="file" id="importFile" accept="application/json" hidden>
+          <button class="btn btn-sm btn-danger" id="btnReset">Delete all records</button>
+          <span class="storage" id="storage"></span>
+        </div>
+      </div>
+
+      <div class="note">
+        <span>i</span>
+        <span><strong>How it works now.</strong> Everything is stored in this browser only, and the lock keeps the panel shut — it is not real security, since the code lives in the page. Screenshots stay on this device too. Once the board runs on Supabase, submissions arrive from other people and the operator login becomes a real account.</span>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Records are ranked per track, best approved run per driver. Only the 17 official tracks are accepted.
+  </footer>
+</div>
+
+<div class="modal" id="modal">
+  <div class="modal-card">
+    <img id="modalImg" alt="Screenshot">
+    <div class="modal-body">
+      <div>
+        <div class="t" id="modalTitle"></div>
+        <div class="m" id="modalMeta"></div>
+      </div>
+      <button class="btn" id="modalClose">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  'use strict';
+
+  var KEY = 'polytrack-leaderboard-v2';
+  var OP_CODE = '521026';
+  var OP_SESSION = 'polytrack-operator-unlocked';
+  var MAX_SHOT = 960;
+
+  var TRACKS = [];
+  ['Summer', 'Winter', 'Desert'].forEach(function(group){
+    var count = group === 'Summer' ? 7 : 5;
+    for (var i = 1; i <= count; i++) TRACKS.push(group + ' ' + i);
+  });
+
+  var state = { records: [] };
+  var currentTrack = '__all';
+  var searchTerm = '';
+  var pendingShot = null;
+  var checks = {};
+  var pinEntry = '';
+
+  /* ---------- helpers ---------- */
+  function $(id){ return document.getElementById(id); }
+  function esc(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+      return ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c];
+    });
+  }
+  function uid(){ return Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4); }
+
+  function fmtTime(ms){
+    if (!isFinite(ms) || ms == null) return '—';
+    var m = Math.floor(ms / 60000);
+    var s = Math.floor((ms % 60000) / 1000);
+    var t = Math.round(ms % 1000);
+    if (t === 1000){ t = 0; s += 1; }
+    if (s === 60){ s = 0; m += 1; }
+    return m + ':' + String(s).padStart(2, '0') + '.' + String(t).padStart(3, '0');
+  }
+  function fmtGap(ms){ return (!isFinite(ms) || ms <= 0) ? '—' : '+' + (ms / 1000).toFixed(3); }
+  function parseTime(str){
+    if (!str) return null;
+    var s = String(str).trim().replace(/,/g, '.').replace(/\s+/g, '');
+    var m;
+    if ((m = s.match(/^(\d{1,2}):(\d{1,2}(?:\.\d{1,3})?)$/))) return (+m[1]) * 60000 + Math.round(parseFloat(m[2]) * 1000);
+    if ((m = s.match(/^(\d+(?:\.\d{1,3})?)$/))) return Math.round(parseFloat(m[1]) * 1000);
+    return null;
+  }
+  function dateStr(iso){
+    if (!iso) return '—';
+    var d = new Date(iso);
+    if (isNaN(d)) return '—';
+    return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' +
+           d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  }
+  function initial(name){ return (String(name || '?').trim()[0] || '?').toUpperCase(); }
+
+  var toastTimer = null;
+  function toast(msg, bad){
+    var t = $('toast');
+    t.textContent = msg;
+    t.className = 'toast show' + (bad ? ' bad' : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.className = 'toast'; }, 3200);
+  }
+
+  /* ---------- storage ---------- */
+  function save(){
+    try { localStorage.setItem(KEY, JSON.stringify(state)); }
+    catch (e) { toast('Storage is full — export your data, then delete old records.', true); }
+  }
+  function load(){
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return;
+      var data = JSON.parse(raw);
+      if (data && Array.isArray(data.records)) state.records = data.records;
+    } catch (e) { /* start empty */ }
+  }
+
+  /* ---------- ranking ---------- */
+  function verified(){
+    return state.records.filter(function(r){ return r.status === 'verified'; });
+  }
+  function tracksWithRecords(){
+    var seen = {}, out = [];
+    verified().forEach(function(r){ if (!seen[r.track]) { seen[r.track] = 1; out.push(r.track); } });
+    return out.sort(function(a, b){ return TRACKS.indexOf(a) - TRACKS.indexOf(b); });
+  }
+  function bestPerDriver(track){
+    var map = {};
+    verified().forEach(function(r){
+      if (r.track !== track) return;
+      var k = r.driver.trim().toLowerCase();
+      if (!map[k] || r.timeMs < map[k].timeMs) map[k] = r;
+    });
+    return Object.keys(map).map(function(k){ return map[k]; }).sort(function(a, b){ return a.timeMs - b.timeMs; });
+  }
+  function buildRows(){
+    var tracks = currentTrack === '__all' ? tracksWithRecords() : [currentTrack];
+    var rows = [];
+    tracks.forEach(function(t){
+      var best = bestPerDriver(t);
+      best.forEach(function(r, i){
+        rows.push({ rec: r, rank: i + 1, gap: r.timeMs - best[0].timeMs, track: t });
+      });
+    });
+    if (searchTerm){
+      var q = searchTerm.toLowerCase();
+      rows = rows.filter(function(x){ return x.rec.driver.toLowerCase().indexOf(q) !== -1; });
+    }
+    return rows;
+  }
+
+  /* ---------- render ---------- */
+  function render(){
+    renderStats();
+    renderChips();
+    renderPodium();
+    renderBoard();
+    renderOperator();
+    var pend = state.records.filter(function(r){ return r.status === 'pending'; }).length;
+    var badge = $('pendingCount');
+    badge.textContent = pend;
+    badge.setAttribute('data-zero', pend === 0 ? '1' : '0');
+  }
+
+  function renderStats(){
+    var rows = buildRows();
+    var all = verified();
+    var pend = state.records.filter(function(r){ return r.status === 'pending'; }).length;
+    var drivers = {};
+    all.forEach(function(r){ drivers[r.driver.trim().toLowerCase()] = 1; });
+    var fastest = rows.length ? rows.reduce(function(a, b){ return a.rec.timeMs <= b.rec.timeMs ? a : b; }) : null;
+
+    $('stats').innerHTML =
+      '<div class="stat"><div class="k">Fastest lap</div><div class="v">' + (fastest ? fmtTime(fastest.rec.timeMs) : '—') + '</div><div class="s">' + (fastest ? esc(fastest.rec.driver) + ' · ' + esc(fastest.track) : 'no approved times') + '</div></div>' +
+      '<div class="stat"><div class="k">Approved records</div><div class="v">' + all.length + '</div><div class="s">' + tracksWithRecords().length + ' track' + (tracksWithRecords().length === 1 ? '' : 's') + ' with times</div></div>' +
+      '<div class="stat"><div class="k">Waiting for you</div><div class="v">' + pend + '</div><div class="s">' + (pend ? 'review in operator mode' : 'queue is clear') + '</div></div>' +
+      '<div class="stat"><div class="k">Drivers</div><div class="v">' + Object.keys(drivers).length + '</div><div class="s">ranked on approved runs</div></div>';
+  }
+
+  function renderChips(){
+    var tracks = tracksWithRecords();
+    var html = '<button class="chip' + (currentTrack === '__all' ? ' active' : '') + '" data-track="__all">All tracks</button>';
+    tracks.forEach(function(t){
+      html += '<button class="chip' + (currentTrack === t ? ' active' : '') + '" data-track="' + esc(t) + '">' + esc(t) + '</button>';
+    });
+    $('chips').innerHTML = html;
+  }
+
+  function renderPodium(){
+    var host = $('podium');
+    if (!verified().length){ host.innerHTML = ''; return; }
+
+    if (currentTrack === '__all'){
+      var tracks = tracksWithRecords();
+      host.innerHTML = '<div class="tracks-leaders">' + tracks.map(function(t){
+        var best = bestPerDriver(t);
+        if (!best.length) return '';
+        var b = best[0];
+        return '<div class="pcard p1"><div class="medal">Track leader</div>' +
+          '<div class="drv"><span class="avatar">' + esc(initial(b.driver)) + '</span>' + esc(b.driver) + '</div>' +
+          '<div class="tm">' + fmtTime(b.timeMs) + '</div>' +
+          '<div class="meta">' + esc(t) + ' · ' + best.length + ' driver' + (best.length === 1 ? '' : 's') + '</div></div>';
+      }).join('') + '</div>';
+      return;
+    }
+
+    var best = bestPerDriver(currentTrack);
+    if (!best.length){ host.innerHTML = ''; return; }
+    var medals = ['1st', '2nd', '3rd'];
+    host.innerHTML = '<div class="podium">' + best.slice(0, 3).map(function(r, i){
+      return '<div class="pcard p' + (i + 1) + '">' +
+        '<div class="medal">' + medals[i] + ' place</div>' +
+        '<div class="drv"><span class="avatar">' + esc(initial(r.driver)) + '</span>' + esc(r.driver) + '</div>' +
+        '<div class="tm">' + fmtTime(r.timeMs) + '</div>' +
+        '<div class="meta">' + esc(currentTrack) + '</div>' +
+      '</div>';
+    }).join('') + '</div>';
+  }
+
+  function renderBoard(){
+    var rows = buildRows();
+    var hasAny = rows.length > 0;
+    $('boardEmpty').hidden = hasAny;
+    $('tableWrap').hidden = !hasAny;
+    $('boardHint').textContent = hasAny
+      ? rows.length + ' approved run' + (rows.length === 1 ? '' : 's') + (currentTrack === '__all' && tracksWithRecords().length > 1 ? ' across ' + tracksWithRecords().length + ' tracks' : '')
+      : '';
+
+    var html = '', lastTrack = null;
+    rows.forEach(function(x){
+      if (currentTrack === '__all' && x.track !== lastTrack){
+        lastTrack = x.track;
+        var n = rows.filter(function(y){ return y.track === x.track; }).length;
+        html += '<tr class="group-row"><td colspan="7">' + esc(x.track) + ' <span>· ' + n + ' driver' + (n === 1 ? '' : 's') + '</span></td></tr>';
+      }
+      var r = x.rec;
+      var shot = r.screenshot
+        ? '<img class="thumb" src="' + r.screenshot + '" data-shot="' + r.id + '" alt="Proof for ' + esc(r.driver) + '">'
+        : '<div class="thumb-none">none</div>';
+      html += '<tr>' +
+        '<td class="rank r' + (x.rank <= 3 ? x.rank : '') + '">' + x.rank + '</td>' +
+        '<td><div class="drv-cell"><span class="avatar">' + esc(initial(r.driver)) + '</span>' +
+          '<div style="font-weight:600">' + esc(r.driver) + '</div></div></td>' +
+        '<td class="time">' + fmtTime(r.timeMs) + '</td>' +
+        '<td class="gap">' + fmtGap(x.gap) + '</td>' +
+        '<td style="font-size:13px">' + esc(x.track) + '</td>' +
+        '<td>' + shot + '</td>' +
+        '<td style="font-size:12.5px;color:var(--muted);white-space:nowrap">' + dateStr(r.createdAt) + '</td>' +
+      '</tr>';
+    });
+    $('boardBody').innerHTML = html;
+  }
+
+  /* ---------- operator ---------- */
+  function isUnlocked(){ try { return sessionStorage.getItem(OP_SESSION) === '1'; } catch (e) { return false; } }
+
+  function renderOperator(){
+    var unlocked = isUnlocked();
+    $('lockScreen').hidden = unlocked;
+    $('opPanel').hidden = !unlocked;
+    if (unlocked){
+      renderQueue();
+      renderArchive();
+      renderStorage();
+    }
+  }
+
+  function renderQueue(){
+    var pend = state.records.filter(function(r){ return r.status === 'pending'; })
+      .sort(function(a, b){ return new Date(b.createdAt) - new Date(a.createdAt); });
+    var host = $('queue');
+
+    if (!pend.length){
+      host.innerHTML = '<div class="empty" style="padding:28px 10px"><strong>Nothing waiting</strong>New submissions land here with their screenshot.</div>';
+      return;
+    }
+    host.innerHTML = pend.map(function(r){
+      var shot = r.screenshot
+        ? '<img src="' + r.screenshot + '" data-shot="' + r.id + '" alt="Proof">'
+        : '<div class="thumb-none" style="width:150px;height:90px">no screenshot</div>';
+      var c = checks[r.id] || {};
+      var ready = !!(c.track && c.time && c.clean);
+      var items = [
+        ['track', 'Track matches — <b>' + esc(r.track) + '</b>'],
+        ['time',  'Time reads <b>' + fmtTime(r.timeMs) + '</b>'],
+        ['clean', 'Full screen, not cropped or edited']
+      ];
+      return '<div class="qcard">' +
+        shot +
+        '<div>' +
+          '<div class="drv">' + esc(r.driver) + '</div>' +
+          '<div class="tm">' + fmtTime(r.timeMs) + '</div>' +
+          '<div class="sub">' + esc(r.track) + ' · sent ' + dateStr(r.createdAt) + '</div>' +
+          (r.note ? '<div class="sub" style="margin-top:5px;color:var(--ink2)">&ldquo;' + esc(r.note) + '&rdquo;</div>' : '') +
+          '<div class="checks">' + items.map(function(it){
+            return '<label><input type="checkbox" data-chk="' + it[0] + '" data-id="' + r.id + '"' + (c[it[0]] ? ' checked' : '') + '><span>' + it[1] + '</span></label>';
+          }).join('') + '</div>' +
+        '</div>' +
+        '<div class="acts">' +
+          '<button class="btn btn-sm btn-ok" data-act="approve" data-id="' + r.id + '"' + (ready ? '' : ' disabled title="Tick the three checks first"') + '>Approve</button>' +
+          '<button class="btn btn-sm btn-danger" data-act="reject" data-id="' + r.id + '">Reject</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function renderArchive(){
+    var rows = state.records.slice().sort(function(a, b){ return new Date(b.createdAt) - new Date(a.createdAt); });
+    $('archiveHint').textContent = rows.length + (rows.length === 1 ? ' submission' : ' submissions');
+    $('archiveBody').innerHTML = rows.map(function(r){
+      var badge = r.status === 'verified' ? '<span class="badge ok">Approved</span>'
+                : r.status === 'pending'  ? '<span class="badge pending">Pending</span>'
+                : '<span class="badge rej">Rejected</span>';
+      var shot = r.screenshot
+        ? '<img class="thumb" src="' + r.screenshot + '" data-shot="' + r.id + '" alt="Proof">'
+        : '<div class="thumb-none">none</div>';
+      var acts = r.status === 'pending'
+        ? '<span class="hint" style="margin-right:6px">verify above</span><button class="btn btn-sm btn-danger" data-act="reject" data-id="' + r.id + '">Reject</button>'
+        : r.status === 'rejected'
+          ? '<button class="btn btn-sm" data-act="approve" data-id="' + r.id + '">Restore</button> <button class="btn btn-sm btn-danger" data-act="delete" data-id="' + r.id + '">Delete</button>'
+          : '<button class="btn btn-sm btn-danger" data-act="delete" data-id="' + r.id + '">Delete</button>';
+      return '<tr>' +
+        '<td style="font-weight:600">' + esc(r.driver) + '</td>' +
+        '<td style="font-size:13px">' + esc(r.track) + '</td>' +
+        '<td class="num">' + fmtTime(r.timeMs) + '</td>' +
+        '<td>' + badge + '</td>' +
+        '<td>' + shot + '</td>' +
+        '<td style="font-size:12.5px;color:var(--muted);white-space:nowrap">' + dateStr(r.createdAt) + '</td>' +
+        '<td style="text-align:right;white-space:nowrap">' + acts + '</td>' +
+      '</tr>';
+    }).join('');
+    if (!rows.length){
+      $('archiveBody').innerHTML = '<tr><td colspan="7" class="empty">No submissions yet.</td></tr>';
+    }
+  }
+
+  function renderStorage(){
+    var bytes = 0;
+    try { bytes = new Blob([JSON.stringify(state)]).size; } catch (e) { bytes = JSON.stringify(state).length; }
+    var pct = Math.min(100, (bytes / (4.5 * 1024 * 1024)) * 100);
+    var cls = pct > 80 ? 'hot' : pct > 55 ? 'warn' : '';
+    $('storage').innerHTML = (bytes / 1024).toFixed(0) + ' KB<span class="meter"><i class="' + cls + '" style="width:' + pct.toFixed(0) + '%"></i></span>';
+  }
+
+  /* ---------- number lock ---------- */
+  function renderPins(){
+    var out = '';
+    for (var i = 0; i < 6; i++) out += '<span class="pin' + (i < pinEntry.length ? ' on' : '') + '"></span>';
+    $('pins').innerHTML = out;
+  }
+  function pinPress(d){
+    if (pinEntry.length >= 6) return;
+    pinEntry += d;
+    $('lockMsg').textContent = '';
+    renderPins();
+    if (pinEntry.length === 6) setTimeout(pinCheck, 130);
+  }
+  function pinBack(){
+    pinEntry = pinEntry.slice(0, -1);
+    renderPins();
+    $('lockMsg').textContent = '';
+  }
+  function pinCheck(){
+    if (pinEntry === OP_CODE){
+      pinEntry = '';
+      renderPins();
+      try { sessionStorage.setItem(OP_SESSION, '1'); } catch (e) {}
+      renderOperator();
+      toast('Operator mode unlocked.');
+    } else {
+      $('lockCard').classList.add('shake');
+      $('lockMsg').textContent = 'Wrong code — try again.';
+      setTimeout(function(){
+        pinEntry = '';
+        renderPins();
+        $('lockCard').classList.remove('shake');
+      }, 340);
+    }
+  }
+  function lockPanel(){
+    try { sessionStorage.removeItem(OP_SESSION); } catch (e) {}
+    pinEntry = '';
+    renderPins();
+    $('lockMsg').textContent = '';
+    renderOperator();
+    toast('Operator mode locked.');
+  }
+
+  /* ---------- image handling ---------- */
+  function processImage(file){
+    return new Promise(function(resolve, reject){
+      if (!/^image\/(png|jpe?g|webp)$/.test(file.type)) { reject(new Error('Unsupported file type')); return; }
+      var fr = new FileReader();
+      fr.onerror = function(){ reject(new Error('Could not read that file')); };
+      fr.onload = function(){
+        var img = new Image();
+        img.onerror = function(){ reject(new Error('Could not decode that image')); };
+        img.onload = function(){
+          var w = img.naturalWidth, h = img.naturalHeight;
+          var scale = Math.min(1, MAX_SHOT / Math.max(w, h));
+          var cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
+          var c = document.createElement('canvas');
+          c.width = cw; c.height = ch;
+          var ctx = c.getContext('2d');
+          ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cw, ch);
+          ctx.drawImage(img, 0, 0, cw, ch);
+          var out = c.toDataURL('image/jpeg', 0.75);
+          resolve({ data: out, width: cw, height: ch, bytes: Math.round(out.length * 0.75) });
+        };
+        img.src = fr.result;
+      };
+      fr.readAsDataURL(file);
+    });
+  }
+
+  function setShot(file){
+    processImage(file).then(function(res){
+      pendingShot = res.data;
+      $('shotImg').src = res.data;
+      $('shotMeta').textContent = res.width + '×' + res.height + ' · ~' + Math.round(res.bytes / 1024) + ' KB';
+      $('shotBox').hidden = false;
+      $('drop').hidden = true;
+      $('eShot').textContent = '';
+    }).catch(function(err){
+      $('eShot').textContent = err.message || 'Could not load that image.';
+    });
+  }
+  function clearShot(){
+    pendingShot = null;
+    $('shotBox').hidden = true;
+    $('drop').hidden = false;
+    $('shotImg').removeAttribute('src');
+    $('fShot').value = '';
+  }
+
+  /* ---------- submit ---------- */
+  function validate(){
+    var ok = true;
+    var driver = $('fDriver').value.trim();
+    var track = $('fTrack').value;
+    var timeMs = parseTime($('fTime').value);
+
+    $('eDriver').textContent = '';
+    $('eTrack').textContent = '';
+    $('eTime').textContent = '';
+    $('eShot').textContent = '';
+
+    if (driver.length < 2) { $('eDriver').textContent = 'Type your name (2–24 characters).'; ok = false; }
+    if (!track || TRACKS.indexOf(track) === -1) { $('eTrack').textContent = 'Pick one of the 17 tracks.'; ok = false; }
+    if (timeMs == null){ $('eTime').textContent = 'Type the lap time, e.g. 0:40.055'; ok = false; }
+    else if (timeMs < 10000){ $('eTime').textContent = 'Under 10 seconds is not a real lap — check the format.'; ok = false; }
+    else if (timeMs > 1800000){ $('eTime').textContent = 'Over 30 minutes — check the format.'; ok = false; }
+    else {
+      var dup = state.records.some(function(r){
+        return r.status !== 'rejected' &&
+               r.driver.toLowerCase() === driver.toLowerCase() &&
+               r.track === track && r.timeMs === timeMs;
+      });
+      if (dup){ $('eTime').textContent = 'That exact time is already on record for you on this track.'; ok = false; }
+    }
+    if (!pendingShot){ $('eShot').textContent = 'Attach a screenshot so the run can be verified.'; ok = false; }
+
+    return ok ? { driver: driver, track: track, timeMs: timeMs } : null;
+  }
+
+  function handleSubmit(e){
+    e.preventDefault();
+    var v = validate();
+    if (!v) return;
+
+    state.records.push({
+      id: uid(),
+      driver: v.driver,
+      track: v.track,
+      timeMs: v.timeMs,
+      note: $('fNote').value.trim().slice(0, 120),
+      screenshot: pendingShot,
+      status: 'pending',
+      createdAt: new Date().toISOString()
+    });
+    save();
+
+    $('submitForm').reset();
+    clearShot();
+    $('eTime').textContent = '';
+    render();
+    switchView('board');
+    toast('Sent — the operator has to approve it before it shows on the board.');
+  }
+
+  /* ---------- actions ---------- */
+  function findRecord(id){
+    for (var i = 0; i < state.records.length; i++) if (state.records[i].id === id) return state.records[i];
+    return null;
+  }
+  function setStatus(id, status){
+    var r = findRecord(id);
+    if (!r) return;
+    r.status = status;
+    r.reviewedAt = new Date().toISOString();
+    delete checks[id];
+    save(); render();
+    toast(status === 'verified' ? 'Approved — ' + r.driver + ' is on the board.' : 'Rejected.');
+  }
+  function del(id){
+    state.records = state.records.filter(function(r){ return r.id !== id; });
+    delete checks[id];
+    save(); render();
+    toast('Record deleted.');
+  }
+
+  function openImage(src, title, meta){
+    $('modalImg').src = src;
+    $('modalTitle').textContent = title;
+    $('modalMeta').textContent = meta;
+    $('modal').classList.add('open');
+  }
+  function openShot(id){
+    var r = findRecord(id);
+    if (!r || !r.screenshot) return;
+    openImage(r.screenshot, r.driver + ' — ' + fmtTime(r.timeMs),
+      r.track + ' · sent ' + dateStr(r.createdAt) + ' · ' +
+      (r.status === 'verified' ? 'approved' : r.status === 'pending' ? 'pending review' : 'rejected'));
+  }
+
+  /* ---------- views ---------- */
+  function switchView(name){
+    if (['board', 'submit', 'operator'].indexOf(name) === -1) name = 'board';
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function(t){
+      t.classList.toggle('active', t.getAttribute('data-view') === name);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.view'), function(v){
+      v.classList.toggle('active', v.id === 'view-' + name);
+    });
+    if (history.replaceState) { try { history.replaceState(null, '', '#' + name); } catch (e) {} }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  /* ---------- io ---------- */
+  function download(name, text){
+    var blob = new Blob([text], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 400);
+  }
+
+  /* ---------- wire up ---------- */
+  function buildTrackSelect(){
+    var sel = $('fTrack');
+    ['Summer', 'Winter', 'Desert'].forEach(function(group){
+      var og = document.createElement('optgroup');
+      og.label = group;
+      TRACKS.filter(function(t){ return t.indexOf(group + ' ') === 0; }).forEach(function(t){
+        var o = document.createElement('option');
+        o.value = t;
+        o.textContent = t;
+        og.appendChild(o);
+      });
+      sel.appendChild(og);
+    });
+  }
+
+  function bind(){
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function(t){
+      t.addEventListener('click', function(){ switchView(t.getAttribute('data-view')); });
+    });
+
+    document.addEventListener('click', function(e){
+      var go = e.target.closest('[data-goto]');
+      if (go){ switchView(go.getAttribute('data-goto')); return; }
+
+      var chip = e.target.closest('[data-track]');
+      if (chip){ currentTrack = chip.getAttribute('data-track'); render(); return; }
+
+      var act = e.target.closest('[data-act]');
+      if (act){
+        var id = act.getAttribute('data-id'), a = act.getAttribute('data-act');
+        if (a === 'approve') setStatus(id, 'verified');
+        if (a === 'reject') setStatus(id, 'rejected');
+        if (a === 'delete') del(id);
+        return;
+      }
+      var shot = e.target.closest('[data-shot]');
+      if (shot) openShot(shot.getAttribute('data-shot'));
+    });
+
+    document.addEventListener('change', function(e){
+      var cb = e.target.closest ? e.target.closest('[data-chk]') : null;
+      if (!cb) return;
+      var id = cb.getAttribute('data-id');
+      checks[id] = checks[id] || {};
+      checks[id][cb.getAttribute('data-chk')] = cb.checked;
+      var c = checks[id];
+      var ready = !!(c.track && c.time && c.clean);
+      Array.prototype.forEach.call(document.querySelectorAll('[data-act="approve"][data-id="' + id + '"]'), function(b){
+        b.disabled = !ready;
+        if (ready) b.removeAttribute('title');
+        else b.setAttribute('title', 'Tick the three checks first');
+      });
+    });
+
+    $('search').addEventListener('input', function(e){
+      searchTerm = e.target.value.trim();
+      renderBoard();
+      renderStats();
+    });
+
+    Array.prototype.forEach.call(document.querySelectorAll('.key'), function(k){
+      k.addEventListener('click', function(){
+        if (k.hasAttribute('data-d')) pinPress(k.getAttribute('data-d'));
+        else if (k.getAttribute('data-k') === 'back') pinBack();
+        else { pinEntry = ''; renderPins(); $('lockMsg').textContent = ''; }
+      });
+    });
+
+    document.addEventListener('keydown', function(e){
+      if (isUnlocked() || $('lockScreen').hidden){
+        if (e.key === 'Escape') $('modal').classList.remove('open');
+        return;
+      }
+      if (/^[0-9]$/.test(e.key)) pinPress(e.key);
+      else if (e.key === 'Backspace'){ e.preventDefault(); pinBack(); }
+      else if (e.key === 'Escape'){ pinEntry = ''; renderPins(); }
+    });
+
+    $('btnLock').addEventListener('click', lockPanel);
+
+    $('modalClose').addEventListener('click', function(){ $('modal').classList.remove('open'); });
+    $('modal').addEventListener('click', function(e){ if (e.target === $('modal')) $('modal').classList.remove('open'); });
+
+    $('ex1').addEventListener('click', function(){
+      openImage('proof-run.png', 'Accepted example 1 — end-of-run screen',
+        'Track banner + final time + record/difference line. Summer 1, 0:40.055, record 0:22.957.');
+    });
+    $('ex2').addEventListener('click', function(){
+      openImage('proof-board.jpg', 'Accepted example 2 — leaderboard / personal best',
+        'In-game leaderboard with your name, your place and your personal best on that track.');
+    });
+
+    $('fShot').addEventListener('change', function(e){
+      if (e.target.files && e.target.files[0]) setShot(e.target.files[0]);
+    });
+    var drop = $('drop');
+    ['dragenter', 'dragover'].forEach(function(ev){
+      drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.add('over'); });
+    });
+    ['dragleave', 'drop'].forEach(function(ev){
+      drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.remove('over'); });
+    });
+    drop.addEventListener('drop', function(e){
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) setShot(e.dataTransfer.files[0]);
+    });
+    $('shotClear').addEventListener('click', clearShot);
+
+    $('fTime').addEventListener('input', function(){
+      var ms = parseTime($('fTime').value);
+      $('eTime').textContent = (ms && ms >= 10000) ? '→ ' + fmtTime(ms) : '';
+      $('eTime').style.color = ms ? 'var(--ok)' : '';
+    });
+    $('submitForm').addEventListener('submit', handleSubmit);
+    $('formReset').addEventListener('click', function(){ setTimeout(clearShot, 0); });
+
+    $('btnExport').addEventListener('click', function(){
+      download('polytrack-leaderboard-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify(state, null, 2));
+    });
+    $('btnImport').addEventListener('click', function(){ $('importFile').click(); });
+    $('importFile').addEventListener('change', function(e){
+      var f = e.target.files && e.target.files[0];
+      if (!f) return;
+      var fr = new FileReader();
+      fr.onload = function(){
+        try {
+          var data = JSON.parse(fr.result);
+          var incoming = Array.isArray(data) ? data : data.records;
+          if (!Array.isArray(incoming)) throw new Error('bad file');
+          var ids = {};
+          state.records.forEach(function(r){ ids[r.id] = 1; });
+          var added = 0;
+          incoming.forEach(function(r){
+            if (!r || !r.driver || TRACKS.indexOf(r.track) === -1 || !isFinite(r.timeMs)) return;
+            if (r.id && ids[r.id]) return;
+            r.id = r.id || uid();
+            r.status = r.status || 'pending';
+            r.createdAt = r.createdAt || new Date().toISOString();
+            ids[r.id] = 1;
+            state.records.push(r);
+            added++;
+          });
+          save(); render();
+          toast('Imported ' + added + ' record' + (added === 1 ? '' : 's') + '.');
+        } catch (err){ toast('That file is not a valid export.', true); }
+      };
+      fr.readAsText(f);
+      e.target.value = '';
+    });
+
+    $('btnReset').addEventListener('click', function(){
+      if (!state.records.length){ toast('There is nothing to delete.'); return; }
+      if (!confirm('Delete all ' + state.records.length + ' records and their screenshots? This cannot be undone.')) return;
+      state.records = [];
+      save(); render();
+      toast('All records deleted.');
+    });
+  }
+
+  /* ---------- boot ---------- */
+  function boot(){
+    load();
+    buildTrackSelect();
+    renderPins();
+    bind();
+    render();
+    var hash = (location.hash || '').replace('#', '');
+    if (hash) switchView(hash);
+  }
+  boot();
+})();
+</script>
+</body>
+</html>

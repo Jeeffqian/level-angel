@@ -21,6 +21,7 @@
 ## 游戏
 - `level-devil-game.html` — LEVEL ANGEL 主游戏
 - **POLYDASH** — 低多边形漂移计时赛，独立站点 `https://jeeffqian.github.io/polydash/`（6 条官方赛道、赛道编辑器、社区赛道与幽灵车）
+- `polytrack/index.html` — POLYTRACK 排行榜（夏季 1–7、冬季 1–5、沙漠 1–5 共 17 条赛道的计时赛榜单，提交截图经站长审核后上榜）
 - `europe-map.html` — 欧罗巴地图策略（2~3 人 P2P 联机）
 - `guess-the-country/` — 猜国家（2D 世界地图：给国名/国旗点地图，或四选一挑国旗/国名；含 60 秒闪电模式与学习模式）
 - `memory-craft.html` — 记忆速建（3D 记忆搭建）
