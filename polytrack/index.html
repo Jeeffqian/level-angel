@@ -202,6 +202,8 @@
   .pin.on{background:var(--ink);border-color:var(--ink);transform:scale(1.08)}
   .lockmsg{min-height:18px;font-size:12px;color:var(--accent);margin-top:6px}
   .keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:12px}
+  .signin{display:grid;gap:9px;margin:18px 0 2px}
+  .signin input{font-size:13.5px;text-align:left}
   .key{height:54px;border-radius:11px;border:1px solid var(--line);background:#fff;font:600 18px/1 var(--mono);color:var(--ink);cursor:pointer;transition:.12s}
   .key:hover{background:#f7f8fa;border-color:#cfd5de}
   .key:active{transform:scale(.97)}
@@ -250,7 +252,7 @@
         <p>Time-trial records · screenshot verified</p>
       </div>
     </div>
-    <span class="pill"><span class="dot"></span> saved on this device</span>
+    <span class="pill" id="storagePill"><span class="dot"></span> saved on this device</span>
   </div>
 </header>
 
@@ -418,23 +420,36 @@
           </svg>
         </div>
         <h2>Operator mode</h2>
-        <p class="sub">Enter the 6-digit code to review submissions.</p>
-        <div class="pins" id="pins"></div>
-        <div class="lockmsg" id="lockMsg"></div>
-        <div class="keypad">
-          <button class="key" data-d="1">1</button>
-          <button class="key" data-d="2">2</button>
-          <button class="key" data-d="3">3</button>
-          <button class="key" data-d="4">4</button>
-          <button class="key" data-d="5">5</button>
-          <button class="key" data-d="6">6</button>
-          <button class="key" data-d="7">7</button>
-          <button class="key" data-d="8">8</button>
-          <button class="key" data-d="9">9</button>
-          <button class="key fn" data-k="clear">Clear</button>
-          <button class="key" data-d="0">0</button>
-          <button class="key fn" data-k="back">⌫</button>
+
+        <div id="pinPad">
+          <p class="sub">Enter the 6-digit code to review submissions.</p>
+          <div class="pins" id="pins"></div>
+          <div class="lockmsg" id="lockMsg"></div>
+          <div class="keypad">
+            <button class="key" data-d="1">1</button>
+            <button class="key" data-d="2">2</button>
+            <button class="key" data-d="3">3</button>
+            <button class="key" data-d="4">4</button>
+            <button class="key" data-d="5">5</button>
+            <button class="key" data-d="6">6</button>
+            <button class="key" data-d="7">7</button>
+            <button class="key" data-d="8">8</button>
+            <button class="key" data-d="9">9</button>
+            <button class="key fn" data-k="clear">Clear</button>
+            <button class="key" data-d="0">0</button>
+            <button class="key fn" data-k="back">⌫</button>
+          </div>
         </div>
+
+        <form id="opSignin" hidden>
+          <p class="sub">Sign in with the operator account.</p>
+          <div class="signin">
+            <input type="email" id="opEmail" placeholder="you@example.com" autocomplete="username" required>
+            <input type="password" id="opPass" placeholder="Password" autocomplete="current-password" required>
+          </div>
+          <div class="lockmsg" id="opMsg"></div>
+          <button class="btn btn-primary" type="submit" style="width:100%">Unlock</button>
+        </form>
       </div>
     </div>
 
@@ -473,9 +488,9 @@
         </div>
       </div>
 
-      <div class="note">
+      <div class="note" id="modeNote">
         <span>i</span>
-        <span><strong>How it works now.</strong> Everything is stored in this browser only, and the lock keeps the panel shut — it is not real security, since the code lives in the page. Screenshots stay on this device too. Once the board runs on Supabase, submissions arrive from other people and the operator login becomes a real account.</span>
+        <span>Everything is stored in this browser only.</span>
       </div>
     </div>
   </section>
@@ -500,6 +515,7 @@
 
 <div class="toast" id="toast"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (function(){
   'use strict';
@@ -508,6 +524,17 @@
   var OP_CODE = '521026';
   var OP_SESSION = 'polytrack-operator-unlocked';
   var MAX_SHOT = 960;
+
+  /* ---------- live database ----------
+     Fill both values in and the page talks to Supabase instead of this
+     browser's localStorage. Leave them empty to run standalone.
+     Only the publishable key belongs here - never the secret key. */
+  var SUPABASE_URL = 'https://rrsxstupjocmzzvqeqwm.supabase.co';
+  var SUPABASE_KEY = 'sb_publishable_iNBdonK0keYhIMYedPH2UQ_BqIc2CZA';
+
+  var LIVE = !!(SUPABASE_URL && SUPABASE_KEY && window.supabase && window.supabase.createClient);
+  var db = LIVE ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+  var currentUser = null;
 
   var TRACKS = [];
   ['Summer', 'Winter', 'Desert'].forEach(function(group){
@@ -569,16 +596,52 @@
 
   /* ---------- storage ---------- */
   function save(){
+    if (LIVE) return;                     /* the database is the source of truth */
     try { localStorage.setItem(KEY, JSON.stringify(state)); }
     catch (e) { toast('Storage is full — export your data, then delete old records.', true); }
   }
   function load(){
+    if (LIVE) return;
     try {
       var raw = localStorage.getItem(KEY);
       if (!raw) return;
       var data = JSON.parse(raw);
       if (data && Array.isArray(data.records)) state.records = data.records;
     } catch (e) { /* start empty */ }
+  }
+
+  /* ---------- database mapping ---------- */
+  function proofUrl(path){
+    if (!path) return null;
+    if (/^https?:/i.test(path)) return path;
+    return SUPABASE_URL + '/storage/v1/object/public/proofs/' +
+      path.split('/').map(encodeURIComponent).join('/');
+  }
+  function rowToRec(r){
+    return {
+      id: r.id,
+      driver: r.driver,
+      track: r.track,
+      timeMs: r.time_ms,
+      status: r.status,
+      note: r.note || '',
+      createdAt: r.created_at,
+      reviewedAt: r.reviewed_at,
+      path: r.screenshot_path,
+      screenshot: proofUrl(r.screenshot_path)
+    };
+  }
+  function refresh(){
+    if (!LIVE){ render(); return Promise.resolve(); }
+    return db.from('records')
+      .select('id,driver,track,time_ms,status,note,created_at,reviewed_at,screenshot_path')
+      .order('created_at', { ascending: false })
+      .then(function(res){
+        if (res.error){ toast('Could not load the board: ' + res.error.message, true); return; }
+        state.records = (res.data || []).map(rowToRec);
+        render();
+      })
+      .catch(function(){ toast('Could not reach the database — check your connection.', true); });
   }
 
   /* ---------- ranking ---------- */
@@ -718,17 +781,42 @@
   }
 
   /* ---------- operator ---------- */
-  function isUnlocked(){ try { return sessionStorage.getItem(OP_SESSION) === '1'; } catch (e) { return false; } }
+  function isUnlocked(){
+    if (LIVE) return !!currentUser;
+    try { return sessionStorage.getItem(OP_SESSION) === '1'; } catch (e) { return false; }
+  }
 
   function renderOperator(){
     var unlocked = isUnlocked();
     $('lockScreen').hidden = unlocked;
     $('opPanel').hidden = !unlocked;
+    if (!unlocked && LIVE){
+      $('pinPad').hidden = true;
+      $('opSignin').hidden = false;
+    }
     if (unlocked){
       renderQueue();
       renderArchive();
       renderStorage();
     }
+  }
+
+  /* ---------- operator sign-in (live mode) ---------- */
+  function signIn(e){
+    e.preventDefault();
+    var email = $('opEmail').value.trim();
+    var pass = $('opPass').value;
+    if (!email || !pass){ $('opMsg').textContent = 'Email and password, please.'; return; }
+    $('opMsg').textContent = 'Signing in…';
+    db.auth.signInWithPassword({ email: email, password: pass }).then(function(res){
+      if (res.error){ $('opMsg').textContent = 'Wrong email or password.'; return; }
+      currentUser = res.data.user;
+      $('opPass').value = '';
+      $('opMsg').textContent = '';
+      render();
+      refresh();
+      toast('Operator mode unlocked.');
+    }).catch(function(){ $('opMsg').textContent = 'Could not reach the server.'; });
   }
 
   function renderQueue(){
@@ -801,6 +889,11 @@
   }
 
   function renderStorage(){
+    if (LIVE){
+      $('storage').innerHTML = '<b>' + state.records.length + '</b> row' +
+        (state.records.length === 1 ? '' : 's') + ' in Supabase';
+      return;
+    }
     var bytes = 0;
     try { bytes = new Blob([JSON.stringify(state)]).size; } catch (e) { bytes = JSON.stringify(state).length; }
     var pct = Math.min(100, (bytes / (4.5 * 1024 * 1024)) * 100);
@@ -844,6 +937,16 @@
     }
   }
   function lockPanel(){
+    if (LIVE){
+      db.auth.signOut().then(function(){
+        currentUser = null;
+        state.records = [];
+        render();
+        refresh();
+      });
+      toast('Signed out.');
+      return;
+    }
     try { sessionStorage.removeItem(OP_SESSION); } catch (e) {}
     pinEntry = '';
     renderPins();
@@ -929,29 +1032,77 @@
     return ok ? { driver: driver, track: track, timeMs: timeMs } : null;
   }
 
-  function handleSubmit(e){
-    e.preventDefault();
-    var v = validate();
-    if (!v) return;
-
-    state.records.push({
-      id: uid(),
-      driver: v.driver,
-      track: v.track,
-      timeMs: v.timeMs,
-      note: $('fNote').value.trim().slice(0, 120),
-      screenshot: pendingShot,
-      status: 'pending',
-      createdAt: new Date().toISOString()
-    });
-    save();
-
+  function finishSubmit(){
     $('submitForm').reset();
     clearShot();
     $('eTime').textContent = '';
     render();
     switchView('board');
     toast('Sent — the operator has to approve it before it shows on the board.');
+  }
+
+  function dataUrlToBlob(dataUrl){
+    var parts = String(dataUrl).split(',');
+    var mime = (/:(.*?);/.exec(parts[0]) || [])[1] || 'image/jpeg';
+    var bin = atob(parts[1]);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new Blob([bytes], { type: mime });
+  }
+
+  function sendRecord(v, note){
+    var btn = document.querySelector('#submitForm button[type="submit"]');
+    if (btn){ btn.disabled = true; btn.textContent = 'Sending…'; }
+
+    var path = v.track.toLowerCase().replace(/\s+/g, '-') + '/' +
+               Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8) + '.jpg';
+
+    db.storage.from('proofs').upload(path, dataUrlToBlob(pendingShot), { contentType: 'image/jpeg' })
+      .then(function(up){
+        if (up.error) throw up.error;
+        return db.from('records').insert({
+          driver: v.driver,
+          track: v.track,
+          time_ms: v.timeMs,
+          note: note || null,
+          screenshot_path: path,
+          status: 'pending'
+        });
+      })
+      .then(function(ins){
+        if (ins.error) throw ins.error;
+        finishSubmit();
+        return refresh();
+      })
+      .catch(function(err){
+        var msg = (err && err.message) || 'Upload failed.';
+        if (/row-level security|new row violates/i.test(msg)) msg = 'the database refused it — check the insert policy on records.';
+        else if (/bucket not found/i.test(msg)) msg = 'the "proofs" bucket is missing in Storage.';
+        toast('Could not send: ' + msg, true);
+      })
+      .then(function(){ if (btn){ btn.disabled = false; btn.textContent = 'Submit record'; } });
+  }
+
+  function handleSubmit(e){
+    e.preventDefault();
+    var v = validate();
+    if (!v) return;
+    var note = $('fNote').value.trim().slice(0, 120);
+
+    if (LIVE){ sendRecord(v, note); return; }
+
+    state.records.push({
+      id: uid(),
+      driver: v.driver,
+      track: v.track,
+      timeMs: v.timeMs,
+      note: note,
+      screenshot: pendingShot,
+      status: 'pending',
+      createdAt: new Date().toISOString()
+    });
+    save();
+    finishSubmit();
   }
 
   /* ---------- actions ---------- */
@@ -962,15 +1113,39 @@
   function setStatus(id, status){
     var r = findRecord(id);
     if (!r) return;
+    delete checks[id];
+
+    if (LIVE){
+      db.from('records').update({ status: status, reviewed_at: new Date().toISOString() }).eq('id', id)
+        .then(function(res){
+          if (res.error){ toast('Could not update: ' + res.error.message, true); return; }
+          toast(status === 'verified' ? 'Approved — ' + r.driver + ' is on the board.' : 'Rejected.');
+          return refresh();
+        })
+        .catch(function(){ toast('Could not reach the database.', true); });
+      return;
+    }
+
     r.status = status;
     r.reviewedAt = new Date().toISOString();
-    delete checks[id];
     save(); render();
     toast(status === 'verified' ? 'Approved — ' + r.driver + ' is on the board.' : 'Rejected.');
   }
   function del(id){
-    state.records = state.records.filter(function(r){ return r.id !== id; });
+    var r = findRecord(id);
     delete checks[id];
+
+    if (LIVE){
+      db.from('records').delete().eq('id', id).then(function(res){
+        if (res.error){ toast('Could not delete: ' + res.error.message, true); return; }
+        if (r && r.path) db.storage.from('proofs').remove([r.path]);
+        toast('Record deleted.');
+        return refresh();
+      }).catch(function(){ toast('Could not reach the database.', true); });
+      return;
+    }
+
+    state.records = state.records.filter(function(x){ return x.id !== id; });
     save(); render();
     toast('Record deleted.');
   }
@@ -1093,6 +1268,7 @@
     });
 
     $('btnLock').addEventListener('click', lockPanel);
+    if ($('opSignin')) $('opSignin').addEventListener('submit', signIn);
 
     $('modalClose').addEventListener('click', function(){ $('modal').classList.remove('open'); });
     $('modal').addEventListener('click', function(e){ if (e.target === $('modal')) $('modal').classList.remove('open'); });
@@ -1136,6 +1312,11 @@
     $('importFile').addEventListener('change', function(e){
       var f = e.target.files && e.target.files[0];
       if (!f) return;
+      if (LIVE){
+        e.target.value = '';
+        toast('Import is a local-only tool — on the live board people submit through the form.', true);
+        return;
+      }
       var fr = new FileReader();
       fr.onload = function(){
         try {
@@ -1164,6 +1345,10 @@
     });
 
     $('btnReset').addEventListener('click', function(){
+      if (LIVE){
+        toast('This button only clears local data — delete rows in the Supabase dashboard instead.', true);
+        return;
+      }
       if (!state.records.length){ toast('There is nothing to delete.'); return; }
       if (!confirm('Delete all ' + state.records.length + ' records and their screenshots? This cannot be undone.')) return;
       state.records = [];
@@ -1174,11 +1359,35 @@
 
   /* ---------- boot ---------- */
   function boot(){
-    load();
     buildTrackSelect();
     renderPins();
     bind();
-    render();
+
+    if (LIVE){
+      $('pinPad').hidden = true;
+      $('opSignin').hidden = false;
+      $('storagePill').innerHTML = '<span class="dot"></span> live · shared board';
+      $('modeNote').innerHTML = '<span>i</span><span><strong>This board is live.</strong> Submissions arrive from anyone who opens the page and wait in the queue above until you approve them. Screenshots are stored in Supabase Storage, not in this browser. Signing in is a real account: the database only shows pending records to a signed-in operator, so nobody can approve their own time.</span>';
+
+      db.auth.getSession().then(function(res){
+        currentUser = res && res.data && res.data.session ? res.data.session.user : null;
+        render();
+        return refresh();
+      }).catch(function(){ render(); });
+      render();
+
+      db.auth.onAuthStateChange(function(_evt, session){
+        var u = session ? session.user : null;
+        var changed = (!!u) !== (!!currentUser);
+        currentUser = u;
+        if (changed){ render(); refresh(); }
+      });
+    } else {
+      load();
+      render();
+      $('modeNote').innerHTML = '<span>i</span><span><strong>Local mode.</strong> Everything is stored in this browser and the keypad keeps the panel shut — it is not real security, since the code lives in the page. Add a Supabase URL and publishable key to go live.</span>';
+    }
+
     var hash = (location.hash || '').replace('#', '');
     if (hash) switchView(hash);
   }
