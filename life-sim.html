@@ -1,0 +1,2468 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>人生模拟器 · Life Sim</title>
+<style>
+:root{
+  --bg:#e9edf7; --card:#fff; --ink:#1b2434; --muted:#78849c; --line:#e8ecf4;
+  --brand:#3f5bd6; --brand2:#6a55cc; --soft:#eef1fd;
+  --up:#d92b2b; --down:#128a4c; --gold:#c08a20; --warn:#dc7b25;
+  --shadow:0 2px 12px rgba(28,38,64,.07);
+}
+*{box-sizing:border-box}html,body{margin:0;padding:0}
+body{background:linear-gradient(160deg,#dfe6f7 0%,#f3f5fb 55%,#e8ecf7 100%);color:var(--ink);
+ font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+ font-size:14px;line-height:1.6;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;
+ -webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer}h1,h2,h3,h4,p{margin:0}
+.up{color:var(--up)!important}.down{color:var(--down)!important}.muted{color:var(--muted)}
+.tiny{font-size:11.5px}.mono{font-variant-numeric:tabular-nums}
+.phone{width:432px;max-width:100%;height:min(880px,calc(100vh - 40px));min-height:560px;background:#f6f8fc;
+ border:9px solid #20293a;border-radius:34px;box-shadow:0 26px 80px rgba(20,30,60,.28);
+ display:flex;flex-direction:column;overflow:hidden;position:relative}
+.statusbar{height:26px;background:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 18px;
+ font-size:10.5px;color:var(--muted);flex:0 0 26px;letter-spacing:.3px}
+.apphead{background:#fff;padding:9px 16px 11px;border-bottom:1px solid var(--line);flex:0 0 auto}
+.who{display:flex;align-items:center;gap:11px}
+.avatar{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#5a72e6,#8a63d2);color:#fff;
+ display:grid;place-items:center;font-weight:700;font-size:18px;flex:0 0 42px}
+.who .nm{font-weight:700;font-size:15px;line-height:1.25}
+.who .sub{font-size:11.5px;color:var(--muted)}
+.cashbox{margin-left:auto;text-align:right}
+.cashbox b{font-size:15px;letter-spacing:.2px}
+.cashbox small{display:block;font-size:10.5px;color:var(--muted)}
+.attrs{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;padding:9px 16px;background:#fff;flex:0 0 auto}
+.attr{text-align:center}
+.attr .lab{font-size:10px;color:var(--muted);margin-bottom:3px}
+.attr .bar{height:5px;border-radius:5px;background:#e9edf5;overflow:hidden}
+.attr .bar i{display:block;height:100%;border-radius:5px;transition:width .3s}
+.attr .v{font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}
+.agebtn{margin:9px 16px;background:linear-gradient(100deg,var(--brand),var(--brand2));color:#fff;border:0;border-radius:12px;
+ padding:11px;font-size:14px;font-weight:700;letter-spacing:1px;flex:0 0 auto;box-shadow:0 4px 14px rgba(63,91,214,.28)}
+.agebtn:disabled{opacity:.5;cursor:not-allowed}
+.tabs{display:flex;background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line);flex:0 0 auto;overflow-x:auto}
+.tabs button{flex:1;min-width:56px;padding:9px 2px;border:0;background:transparent;color:var(--muted);font-size:12px;position:relative}
+.tabs button.on{color:var(--brand);font-weight:700}
+.tabs button.on:after{content:"";position:absolute;bottom:0;left:22%;right:22%;height:3px;background:var(--brand);border-radius:3px}
+.screen{flex:1;overflow-y:auto;padding:12px 12px 26px;scrollbar-width:thin}
+.screen::-webkit-scrollbar{width:5px}.screen::-webkit-scrollbar-thumb{background:#ccd4e6;border-radius:5px}
+.card{background:#fff;border:1px solid var(--line);border-radius:13px;padding:13px;margin-bottom:10px;box-shadow:var(--shadow)}
+.card h3{font-size:13px;font-weight:700;margin-bottom:9px;display:flex;justify-content:space-between;align-items:center}
+.card h3 .tag{font-size:10.5px;font-weight:500;color:var(--muted)}
+.banner{background:linear-gradient(115deg,#3f5bd6,#7a55c6);color:#fff;border:0}
+.banner h2{font-size:16px;margin-bottom:4px}.banner p{font-size:12px;opacity:.9}
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:9px;padding:8px 12px;font-size:12.5px;transition:.15s;white-space:nowrap}
+.btn:hover{border-color:#b8c5ee;background:#f8faff}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+.btn.primary:hover{background:#344dc0}
+.btn.danger{color:#b42323;border-color:#f0cccc}
+.btn.ghost{background:transparent;border-color:transparent;padding:3px 6px}
+.btn.sm{padding:5px 9px;font-size:11.5px;border-radius:7px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.buy{color:var(--up);border-color:#f0cdcd}.btn.sell{color:var(--down);border-color:#c6e6d4}
+.pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:10.5px;background:var(--soft);color:var(--brand);font-weight:600}
+.pill.gray{background:#f0f2f7;color:var(--muted)}.pill.green{background:#e6f5ec;color:var(--down)}
+.pill.red{background:#fdeaea;color:var(--up)}.pill.gold{background:#fbf2dd;color:var(--gold)}
+.group{border:1px solid var(--line);border-radius:12px;background:#fff;margin-bottom:8px;overflow:hidden}
+.group>button{width:100%;display:flex;align-items:center;gap:10px;padding:11px 12px;border:0;background:#fff;text-align:left}
+.group>button .gico{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;flex:0 0 28px}
+.group>button b{font-size:13px}.group>button small{display:block;color:var(--muted);font-size:11px;font-weight:400}
+.group>button .arw{margin-left:auto;color:var(--muted);font-size:12px}
+.gbody{padding:2px 12px 10px;border-top:1px solid var(--line)}
+.act{display:flex;align-items:center;gap:9px;padding:9px 0;border-bottom:1px dashed var(--line)}
+.act:last-child{border:0}
+.act .info{flex:1;min-width:0}
+.act .info b{font-size:12.5px;display:block}
+.act .info small{font-size:11px;color:var(--muted);display:block;line-height:1.4}
+.act.locked{opacity:.5}
+.kv{display:flex;justify-content:space-between;padding:6px 0;font-size:12.5px;border-bottom:1px dashed var(--line)}
+.kv:last-child{border:0}.kv span:first-child{color:var(--muted)}
+.rel{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line)}
+.rel:last-child{border:0}
+.rel .av{width:34px;height:34px;border-radius:11px;background:#e9edfb;color:var(--brand);display:grid;place-items:center;font-weight:700;font-size:13px;flex:0 0 34px}
+.rel .av.gone{background:#eceff3;color:#a6aec0}
+.rel .info{flex:1;min-width:0}.rel .info b{font-size:12.5px}.rel .info small{display:block;color:var(--muted);font-size:11px}
+.rbar{height:5px;border-radius:5px;background:#edf0f6;margin-top:4px;overflow:hidden}
+.rbar i{display:block;height:100%;background:#5a72e6;border-radius:5px}
+.tile{border:1px solid var(--line);border-radius:11px;padding:11px;background:#fff;margin-bottom:8px}
+.tile .t-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.tile b{font-size:13px}.tile .desc{font-size:11.5px;color:var(--muted);margin:4px 0}
+.req{display:flex;gap:6px;flex-wrap:wrap;font-size:10.5px;margin:6px 0}
+.req span{background:#f3f5fa;border-radius:5px;padding:2px 6px;color:var(--muted)}
+.req span.no{background:#fdeaea;color:var(--up)}
+.qrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.qrow .btn{flex:1}
+.hint{font-size:11px;color:var(--muted);margin-top:7px;line-height:1.5}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;color:var(--muted);font-size:10.5px;font-weight:600;padding:7px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px 6px;border-bottom:1px solid #f0f2f7;white-space:nowrap}tr:last-child td{border:0}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.tbl-wrap{overflow-x:auto}
+.chart{width:100%;height:auto;display:block}
+.legend{display:flex;gap:12px;font-size:10.5px;color:var(--muted);margin-top:4px;flex-wrap:wrap}
+.logline{display:flex;gap:8px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:12px}
+.logline:last-child{border:0}
+.logline .dot{width:6px;height:6px;border-radius:50%;margin-top:6px;flex:0 0 6px}
+.logline .when{color:var(--muted);font-size:10.5px;white-space:nowrap;min-width:52px}
+.empty{text-align:center;color:var(--muted);padding:20px 8px;font-size:12px}
+.news{padding:7px 0;border-bottom:1px dashed var(--line);font-size:11.5px}
+.news:last-child{border:0}.news .dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:6px}
+.metric{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line);font-size:12px}
+.metric:last-child{border:0}.metric span:first-child{color:var(--muted)}
+.ribbon{display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px dashed var(--line);font-size:12px}
+.ribbon:last-child{border:0}.ribbon .rbadge{width:24px;height:24px;border-radius:8px;background:#fbf2dd;color:var(--gold);display:grid;place-items:center;font-size:10px;font-weight:700;flex:0 0 24px}
+.ribbon.off{opacity:.38}
+
+/* modal */
+#modalLayer{position:fixed;inset:0;z-index:60;background:rgba(18,26,46,.5);display:none;align-items:center;justify-content:center;padding:16px}
+#modalLayer.show{display:flex}
+.modal{background:#fff;border-radius:17px;width:min(620px,100%);max-height:88vh;overflow-y:auto;box-shadow:0 22px 70px rgba(15,23,42,.3);animation:pop .2s ease}
+@keyframes pop{from{transform:translateY(10px) scale(.98);opacity:0}to{transform:none;opacity:1}}
+.modal.wide{width:min(760px,100%)}
+.mh{padding:17px 20px 0}.mh h2{font-size:17px;font-weight:700}.mh p{font-size:11.5px;color:var(--muted);margin-top:3px}
+.mb{padding:13px 20px}.mf{padding:0 20px 18px;display:flex;gap:7px;justify-content:flex-end;flex-wrap:wrap}
+.evtext{background:#f6f8fc;border:1px solid var(--line);border-radius:11px;padding:12px 14px;font-size:13px;line-height:1.75;margin-bottom:12px}
+.opt{display:block;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 13px;margin-bottom:8px;transition:.15s}
+.opt:hover{border-color:var(--brand);background:#f8f9ff;transform:translateX(2px)}
+.opt b{font-size:13px}.opt small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+.qnum{font-size:11px;color:var(--brand);font-weight:700;letter-spacing:1px;margin-bottom:5px}
+.input{border:1px solid var(--line);border-radius:9px;padding:9px 11px;font-size:14px;width:100%;font-family:inherit;outline:none}
+.input:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(63,91,214,.12)}
+.rbox{text-align:center;padding:8px 0}.rbox .big{font-size:27px;font-weight:800;margin:4px 0}
+#toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,16px);z-index:90;background:#202a3e;color:#fff;
+ padding:10px 18px;border-radius:10px;font-size:12.5px;box-shadow:0 8px 28px rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:.24s;max-width:88vw;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}#toast.bad{background:#9d2626}#toast.good{background:#146c43}
+@media(max-width:560px){body{padding:0}.phone{width:100%;height:100vh;min-height:0;border:0;border-radius:0}.statusbar{display:none}}
+
+/* ============ BitLife-style iOS restyle ============ */
+:root{
+ --ios-bg:#f2f2f7;--ios-card:#fff;--ios-sep:#e5e5ea;--ios-blue:#007aff;
+ --ios-text:#1c1c1e;--ios-sub:#8e8e93;--ios-red:#ff3b30;--ios-green:#248a3d;
+}
+body{background:#d9dde5}
+.up{color:var(--ios-red)!important}.down{color:var(--ios-green)!important}
+.phone{background:var(--ios-bg);border:8px solid #1c1c1e;border-radius:38px;box-shadow:0 22px 60px rgba(0,0,0,.3)}
+.statusbar{background:#fff;color:#1c1c1e;font-size:10px;letter-spacing:.4px;height:22px;flex:0 0 22px}
+.apphead{background:#fff;border-bottom:1px solid var(--ios-sep);padding:8px 16px 10px}
+.who{gap:10px}
+.avatar{width:38px;height:38px;border-radius:10px;background:#e9e9ee;color:#4a4a52;font-size:16px;flex:0 0 38px}
+.who .nm{font-size:16px;font-weight:600}
+.who .sub{font-size:11px;color:var(--ios-sub)}
+.cashbox b{font-size:15px;color:#1c1c1e}
+.cashbox small{font-size:10px;color:var(--ios-sub)}
+.attrs{background:#fff;border-bottom:1px solid var(--ios-sep);padding:8px 12px 10px;gap:5px;grid-template-columns:repeat(5,1fr)}
+.attr .lab{font-size:9px;color:var(--ios-sub);margin-bottom:3px}
+.attr .bar{height:5px;background:#e9e9ee;border-radius:3px}
+.attr .bar i{border-radius:3px}
+.attr .v{font-size:9px;color:var(--ios-sub)}
+.agebar{display:flex;align-items:center;gap:8px;padding:6px 16px;background:#fff;border-bottom:1px solid var(--ios-sep);font-size:10px;color:var(--ios-sub);flex:0 0 auto}
+.agebar b{color:var(--ios-text);font-size:11px;letter-spacing:.5px}
+.agebar .track{flex:1;height:4px;background:#e9e9ee;border-radius:4px;overflow:hidden}
+.agebar .track i{display:block;height:100%;background:var(--ios-blue);border-radius:4px}
+.agebar span:last-child{white-space:nowrap;max-width:120px;overflow:hidden;text-overflow:ellipsis}
+.screen{background:var(--ios-bg);padding:14px 12px 24px}
+.agebtn{margin:0;border-radius:0;background:var(--ios-blue);padding:13px;font-size:16px;font-weight:700;letter-spacing:2px;box-shadow:none;border:0}
+.agebtn:hover{background:#006be0}
+.agebtn:disabled{background:#b6c5da;opacity:1}
+.tabs{background:#fff;border-top:1px solid var(--ios-sep);border-bottom:0;padding:5px 0 7px;flex:0 0 auto;overflow:visible}
+.tabs button{font-size:10px;color:var(--ios-sub);display:flex;flex-direction:column;align-items:center;gap:3px;padding:3px 0;min-width:0}
+.tabs button.on{color:var(--ios-blue)}
+.tabs button.on:after{display:none}
+.tico{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-size:11px;font-weight:700;background:#e9e9ee;color:#8e8e93}
+.tabs button.on .tico{background:var(--ios-blue);color:#fff}
+
+/* grouped list */
+.card{background:var(--ios-card);border:0;border-radius:10px;box-shadow:none;padding:0;margin:0 0 16px;overflow:hidden}
+.card h3{background:transparent;color:#6d6d72;font-size:11px;font-weight:600;letter-spacing:.7px;text-transform:uppercase;padding:14px 16px 6px;margin:0}
+.card h3 .tag{font-size:10px;color:var(--ios-sub);font-weight:400;letter-spacing:0;text-transform:none}
+.card.banner,.card.hero{background:var(--ios-card);color:var(--ios-text);border:0}
+.card.banner h2,.card.hero h2{color:var(--ios-text);font-size:17px;font-weight:600}
+.card.banner p,.card.hero p{color:var(--ios-sub);font-size:12px;opacity:1}
+.card.banner .btn{background:#f2f2f7;border-color:transparent;color:var(--ios-blue)}
+.kv{display:flex;justify-content:space-between;align-items:center;padding:11px 16px;font-size:14px;border-bottom:1px solid var(--ios-sep);margin:0;background:#fff}
+.kv:last-child{border-bottom:0}
+.kv span:first-child{color:var(--ios-text)}
+.kv b{font-weight:400;color:var(--ios-sub);font-size:13px}
+.tile{border:0;border-radius:0;background:#fff;padding:11px 16px;margin:0;border-bottom:1px solid var(--ios-sep);box-shadow:none}
+.tile:hover{border-color:transparent;box-shadow:none}
+.tile:last-child{border-bottom:0}
+.tile.sel{background:#f7f7fa;border-color:transparent;box-shadow:none}
+.tile b{font-size:14px;font-weight:500}
+.tile .desc{font-size:11px;color:var(--ios-sub)}
+.req span{background:#f2f2f7;color:var(--ios-sub);font-size:10px}
+.req span.no{background:#fff0ef;color:var(--ios-red)}
+.group{border:0;border-radius:10px;background:#fff;margin:0 0 16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.group>button{padding:12px 16px;border-bottom:1px solid var(--ios-sep);background:#fff}
+.group>button .gico{width:28px;height:28px;border-radius:7px;font-size:12px;flex:0 0 28px}
+.group>button b{font-size:15px;font-weight:500}
+.group>button small{font-size:11px;color:var(--ios-sub)}
+.gbody{padding:0;border:0}
+.act{padding:10px 16px;border-bottom:1px solid var(--ios-sep);margin:0}
+.act .info b{font-size:14px;font-weight:500}
+.act .info small{font-size:11px;color:var(--ios-sub)}
+.rel{padding:11px 16px;border-bottom:1px solid var(--ios-sep);margin:0}
+.rel .av{border-radius:9px;background:#e9e9ee;color:#6d6d72;width:32px;height:32px;flex:0 0 32px}
+.rel .info b{font-size:14px;font-weight:500}
+.rel .info small{font-size:11px;color:var(--ios-sub)}
+.rbar{height:4px;background:#e9e9ee}
+.logline{padding:9px 16px;border-bottom:1px solid var(--ios-sep);margin:0;font-size:13px}
+.logline:last-child{border:0}
+.logline .when{font-size:11px;color:var(--ios-sub);min-width:48px}
+.news{padding:9px 16px;border-bottom:1px solid var(--ios-sep);font-size:12px}
+.news:last-child{border:0}
+.ribbon{padding:9px 16px;border-bottom:1px solid var(--ios-sep);font-size:13px}
+.ribbon .rbadge{background:#f2f2f7;color:var(--ios-sub)}
+.metric{padding:9px 0;border-bottom:1px solid var(--ios-sep);font-size:13px}
+.metric:last-child{border:0}
+.pill{background:#eaf3ff;color:var(--ios-blue);font-size:10px;font-weight:600}
+.pill.gray{background:#f2f2f7;color:var(--ios-sub)}
+.pill.green{background:#eafaf0;color:var(--ios-green)}
+.pill.red{background:#fff0ef;color:var(--ios-red)}
+.pill.gold{background:#fff6e0;color:#c08a20}
+.btn{background:#f2f2f7;border:0;color:var(--ios-blue);font-size:13px;border-radius:8px;padding:7px 12px}
+.btn:hover{background:#e9e9ee;border-color:transparent}
+.btn.primary{background:var(--ios-blue);color:#fff;font-weight:600}
+.btn.primary:hover{background:#006be0}
+.btn.danger{color:var(--ios-red);background:#fff0ef}
+.btn.ghost{background:transparent;color:var(--ios-blue)}
+.btn.sm{font-size:12px;padding:5px 10px}
+.btn.buy{background:#fff0ef;color:var(--ios-red)}
+.btn.sell{background:#eafaf0;color:var(--ios-green)}
+.btn:disabled{opacity:.35}
+.qrow{margin-top:8px;gap:6px}
+.hint{font-size:11px;color:var(--ios-sub);padding:8px 16px;margin:0}
+.empty{font-size:12px;color:var(--ios-sub);padding:18px}
+.tbl-wrap{overflow-x:auto}
+table{font-size:12px}
+th{font-size:10px;color:var(--ios-sub);padding:7px 10px}
+td{padding:9px 10px;border-bottom:1px solid var(--ios-sep)}
+.chart{height:64px;opacity:.9}
+.legend{font-size:10px;color:var(--ios-sub)}
+.listrow{display:flex;align-items:center;gap:10px;padding:11px 16px;border-bottom:1px solid var(--ios-sep);cursor:pointer}
+.listrow:last-child{border:0}
+.listrow:hover{background:#f7f7fa}
+.listrow .ico{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700;flex:0 0 28px}
+.listrow .lt{flex:1;min-width:0}
+.listrow .lt b{display:block;font-size:14px;font-weight:500}
+.listrow .lt small{display:block;font-size:11px;color:var(--ios-sub)}
+.listrow .chev{color:#c7c7cc;font-size:18px}
+
+/* iOS alert */
+#modalLayer{background:rgba(0,0,0,.42);padding:18px}
+.modal{width:min(340px,100%);border-radius:14px;max-height:82vh;box-shadow:0 18px 50px rgba(0,0,0,.28);background:#fff}
+.modal.wide{width:min(420px,100%)}
+.mh{padding:19px 20px 6px;text-align:center}
+.mh h2{font-size:17px;font-weight:600;text-align:center}
+.mh p{text-align:center;font-size:12px;color:var(--ios-sub);margin-top:2px}
+.mb{padding:8px 20px 14px}
+.mf{padding:0;display:flex;flex-direction:column;gap:0;border-top:1px solid var(--ios-sep)}
+.mf .btn{width:100%;border:0;border-radius:0;background:transparent;color:var(--ios-blue);font-size:15px;padding:12px;text-align:center;border-bottom:1px solid var(--ios-sep)}
+.mf .btn:last-child{border-bottom:0;font-weight:600}
+.mf .btn.primary{background:transparent;color:var(--ios-blue);font-weight:600}
+.evtext{background:transparent;border:0;padding:2px 0 8px;font-size:13px;color:var(--ios-text);text-align:center;margin-bottom:4px;line-height:1.6}
+.modal.wide .evtext{text-align:left;background:#f2f2f7;border-radius:8px;padding:10px 12px;font-size:12px}
+.opt{border:0;border-top:1px solid var(--ios-sep);border-radius:0;background:#fff;padding:11px 6px;margin:0;text-align:center}
+.opt:hover{transform:none;background:#f7f7fa;border-color:var(--ios-sep)}
+.opt b{color:var(--ios-blue);font-weight:400;font-size:15px}
+.opt small{color:var(--ios-sub);font-size:11px}
+.qnum{text-align:center;color:var(--ios-blue);font-size:10px}
+.input{border:1px solid var(--ios-sep);border-radius:8px;font-size:14px}
+.rbox .big{font-size:26px}
+.rbox p{color:var(--ios-sub)}
+.qrow .btn{flex:1}
+#toast{background:rgba(28,28,30,.92);border-radius:20px;font-size:12px;padding:9px 16px;bottom:100px}
+@media(max-width:560px){body{background:var(--ios-bg)}.phone{border:0;border-radius:0;box-shadow:none}.statusbar{display:none}}
+.mh{position:sticky;top:0;background:#fff;z-index:2}
+.mf{position:sticky;bottom:0;background:#fff;z-index:2}
+#modalLayer.sheet-mode{align-items:flex-end;padding:0}
+#modalLayer.sheet-mode .modal{width:100%;max-width:432px;border-radius:16px 16px 0 0;max-height:78vh}
+#modalLayer.sheet-mode .mh{border-radius:16px 16px 0 0}
+.ribbon:nth-child(6n+1) .rbadge{background:#fff0ef;color:#ff3b30}
+.ribbon:nth-child(6n+2) .rbadge{background:#eafaf0;color:#248a3d}
+.ribbon:nth-child(6n+3) .rbadge{background:#eaf3ff;color:#007aff}
+.ribbon:nth-child(6n+4) .rbadge{background:#fff6e0;color:#c08a20}
+.ribbon:nth-child(6n+5) .rbadge{background:#f5ecff;color:#af52de}
+select.input{appearance:none;background-image:linear-gradient(45deg,transparent 50%,#8e8e93 50%),linear-gradient(135deg,#8e8e93 50%,transparent 50%);background-position:calc(100% - 16px) 52%,calc(100% - 11px) 52%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:30px;color:var(--ios-text)}
+optgroup{color:var(--ios-sub);font-size:11px}
+
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="statusbar"><span id="sbLeft">LIFE SIM</span><span id="sbRight">第 1 代</span></div>
+  <div class="apphead"><div class="who">
+    <div class="avatar" id="hAvatar">人</div>
+    <div><div class="nm" id="hName">—</div><div class="sub" id="hSub">—</div></div>
+    <div class="cashbox"><b class="mono" id="hCash">—</b><small><span id="hNet">—</span></small></div>
+  </div></div>
+  <div class="attrs" id="attrs"></div>
+  <div class="agebar" id="agebar"></div>
+  <div class="screen" id="screen"></div>
+  <button class="agebtn" data-act="next">AGE +1</button>
+  <nav class="tabs" id="tabs"></nav>
+</div>
+
+<div id="modalLayer"><div class="modal" id="modalBox">
+  <div class="mh"><h2 id="modalTitle"></h2><p id="modalSub"></p></div>
+  <div class="mb" id="modalBody"></div><div class="mf" id="modalFoot"></div>
+</div></div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ================= 工具 ================= */
+const LS='life_sim_save_v1';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const ri=(a,b)=>Math.floor(a+Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const chance=p=>Math.random()<p;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>'¥'+Math.round(n).toLocaleString('zh-CN');
+const short=n=>Math.abs(n)>=10000?'¥'+(n/10000).toFixed(1)+'万':fmt(n);
+const pct=n=>(n>=0?'+':'')+(n*100).toFixed(1)+'%';
+const pf=n=>(n>=0?'+':'-')+fmt(Math.abs(n));
+const sign=n=>n>=0?'up':'down';
+const ageOf=r=>Math.max(0,state.age-r.born);
+
+/* ================= 静态数据 ================= */
+const CITIES=[
+ {n:'北京',c:'中国'},{n:'上海',c:'中国'},{n:'广州',c:'中国'},{n:'深圳',c:'中国'},{n:'成都',c:'中国'},
+ {n:'杭州',c:'中国'},{n:'武汉',c:'中国'},{n:'西安',c:'中国'},{n:'南京',c:'中国'},{n:'中国香港',c:'中国'},
+ {n:'中国澳门',c:'中国'},{n:'纽约',c:'美国'},{n:'伦敦',c:'英国'},{n:'东京',c:'日本'},{n:'新加坡',c:'新加坡'},{n:'悉尼',c:'澳大利亚'}
+];
+const SURNAMES=['李','王','张','刘','陈','杨','赵','黄','周','吴','徐','孙','马','朱','胡','郭','何','高','林','罗','梁','宋','郑','谢','唐'];
+const GIVEN_M=['伟','强','磊','洋','勇','军','杰','涛','明','超','鹏','宇','轩','浩','然','子墨','亦辰','梓睿','嘉言','沐阳','思远','景行'];
+const GIVEN_F=['芳','娜','敏','静','丽','艳','燕','霞','婷','雪','悦','欣怡','梓涵','若曦','诗涵','一诺','语桐','清妍','安然','知夏'];
+const WEST_M=['James','Noah','Liam','Ethan','Lucas','Henry','Leo','Oliver','Daniel','Samuel'];
+const WEST_F=['Emma','Olivia','Ava','Mia','Sophia','Chloe','Zoe','Grace','Lily','Nora'];
+const WEST_L=['Smith','Johnson','Brown','Williams','Jones','Garcia','Miller','Davis','Wilson','Taylor','Moore','Clark'];
+const PARENT_JOBS=['中学教师','外科医生','出租车司机','软件工程师','会计','厨师','护士','小店老板','公务员','建筑工人','律师','自由职业者','大学教授','农场主','飞行员','快递员','设计师'];
+const COMPANIES=[
+ {c:'lanjing',code:'600101',name:'蓝鲸传媒',sector:'传媒',price:12.6,beta:.75,growth:.01,div:.025},
+ {c:'panshi', code:'600238',name:'磐石制造',sector:'制造',price:24.3,beta:.80,growth:.03,div:.035},
+ {c:'wanxiang',code:'600355',name:'万象地产',sector:'地产',price:18.9,beta:1.25,growth:.00,div:.030},
+ {c:'lvyuan', code:'688012',name:'绿源能源',sector:'新能源',price:36.5,beta:1.50,growth:.09,div:.008},
+ {c:'xingji', code:'688168',name:'星际科技',sector:'科技',price:58.2,beta:1.70,growth:.12,div:.005},
+ {c:'yunding',code:'300750',name:'云鼎网络',sector:'互联网',price:88.6,beta:1.60,growth:.11,div:.006},
+ {c:'hengsheng',code:'601318',name:'恒盛金融',sector:'金融',price:42.1,beta:1.00,growth:.05,div:.040},
+ {c:'liangzi',code:'688981',name:'量子生物',sector:'医药',price:66.4,beta:1.35,growth:.10,div:.010}
+];
+const coByCode=k=>COMPANIES.find(c=>c.code===k);
+const coById=i=>COMPANIES.find(c=>c.c===i);
+const JOBS=[
+ {id:'j1',c:'lanjing',  title:'咖啡师',       salary:5200, smarts:20,edu:0,age:16,fame:0, diff:35},
+ {id:'j2',c:'panshi',   title:'产线工人',     salary:6800, smarts:25,edu:0,age:18,fame:0, diff:40},
+ {id:'j3',c:'wanxiang', title:'房产中介',     salary:7600, smarts:30,edu:0,age:18,fame:0, diff:45},
+ {id:'j4',c:'lanjing',  title:'内容编辑',     salary:11000,smarts:50,edu:1,age:20,fame:0, diff:55},
+ {id:'j5',c:'lvyuan',   title:'项目专员',     salary:14000,smarts:55,edu:1,age:21,fame:0, diff:60},
+ {id:'j6',c:'xingji',   title:'软件工程师',   salary:19500,smarts:65,edu:1,age:21,fame:0, diff:66},
+ {id:'j7',c:'yunding',  title:'产品经理',     salary:23000,smarts:70,edu:1,age:23,fame:0, diff:70},
+ {id:'j8',c:'hengsheng',title:'行业分析师',   salary:26000,smarts:75,edu:2,age:24,fame:0, diff:76},
+ {id:'j9',c:'liangzi',  title:'研究员',       salary:30000,smarts:82,edu:2,age:25,fame:0, diff:80},
+ {id:'j10',c:'xingji',  title:'技术总监',     salary:48000,smarts:88,edu:2,age:30,fame:10,diff:88},
+ {id:'j11',c:'yunding', title:'事业部负责人', salary:62000,smarts:92,edu:2,age:34,fame:20,diff:93}
+];
+const SPECIAL_JOBS=[
+ {id:'s1',title:'歌手',       salary:34000,need:'fame>=45',fame:45,smarts:40,age:16,desc:'出道发片，名望越高收入越稳'},
+ {id:'s2',title:'演员',       salary:42000,need:'fame>=55',fame:55,smarts:45,age:18,desc:'试镜、拍戏、拿奖'},
+ {id:'s3',title:'职业运动员', salary:38000,need:'health>=80',health:80,fame:20,age:16,desc:'靠身体吃饭，伤病是最大风险'},
+ {id:'s4',title:'作家',       salary:22000,need:'smarts>=75',smarts:75,fame:15,age:20,desc:'版税随名望浮动'},
+ {id:'s5',title:'宇航员',     salary:58000,need:'smarts>=90 · 本科',smarts:90,edu:1,fame:25,age:28,desc:'万里挑一'},
+ {id:'s6',title:'总统',       salary:96000,need:'fame>=85 · 无犯罪记录',fame:85,smarts:80,age:45,desc:'需要先积累足够的名望与清白履历'}
+];
+const EDU=['未入学','小学','初中','高中','本科','硕士','博士'];
+const HOUSES=[
+ {id:'h1',name:'小公寓',   price:380000, up:15000, maint:6000,  happy:5, fame:0},
+ {id:'h2',name:'市区三居', price:1200000,up:55000, maint:18000, happy:10,fame:2},
+ {id:'h3',name:'江景大平层',price:4800000,up:220000,maint:60000,happy:18,fame:8},
+ {id:'h4',name:'海景别墅', price:16000000,up:700000,maint:180000,happy:28,fame:20}
+];
+const CARS=[
+ {id:'c1',name:'二手代步车',price:45000,  dep:.12,happy:3,fame:0},
+ {id:'c2',name:'家用轿车',  price:180000, dep:.14,happy:6,fame:1},
+ {id:'c3',name:'豪华轿跑',  price:850000, dep:.18,happy:12,fame:6},
+ {id:'c4',name:'限量超跑',  price:3600000,dep:.20,happy:20,fame:18}
+];
+const PETS=[{id:'p1',name:'橘猫',price:800,happy:8,life:14},{id:'p2',name:'柯基',price:3500,happy:11,life:12},{id:'p3',name:'金毛',price:6000,happy:14,life:11},{id:'p4',name:'鹦鹉',price:2000,happy:7,life:18}];
+const VACATIONS=[{id:'v1',name:'周边露营',price:3000,health:4,happy:10},{id:'v2',name:'海岛七日',price:18000,health:9,happy:20},{id:'v3',name:'环球旅行',price:120000,health:15,happy:36,fame:3}];
+const INDUSTRIES=[
+ {id:'tech',name:'科技 / SaaS',mult:4.2,arpu:58,growth:.52,risk:.16,desc:'高成长高烧钱，成了就是独角兽'},
+ {id:'food',name:'餐饮连锁', mult:2.2,arpu:42,growth:.32,risk:.10,desc:'现金流稳、扩张慢，靠门店口碑'},
+ {id:'ecom',name:'电商品牌', mult:2.8,arpu:36,growth:.60,risk:.18,desc:'流量为王，营销投放效果明显'},
+ {id:'edu', name:'教育培训', mult:2.6,arpu:95,growth:.28,risk:.09,desc:'客单价高，受政策与口碑影响'},
+ {id:'fun', name:'文娱内容', mult:3.5,arpu:18,growth:.72,risk:.22,desc:'爆款逻辑，波动极大'}
+];
+const NEWS=[
+ {t:'{s}板块获得政策利好，资金集中流入',d:.16},{t:'{s}行业龙头发布超预期财报',d:.12},
+ {t:'机构调研密集，{s}板块估值被上调',d:.10},{t:'{s}板块传出监管收紧风声',d:-.15},
+ {t:'{s}行业需求走弱，多家公司下调指引',d:-.13},{t:'海外资金减持{s}板块',d:-.10},
+ {t:'市场传言扰动，{s}板块剧烈震荡',d:0}
+];
+const MARKET_NEWS=[{t:'央行释放流动性，全年放量普涨',d:.075},{t:'宏观数据不及预期，指数全年收跌',d:-.08},
+ {t:'外资大幅净流入，市场情绪升温',d:.06},{t:'避险情绪抬头，资金涌向红利资产',d:-.04},{t:'全年横盘整理，成交清淡',d:0}];
+const QUESTIONS=[
+ {q:'项目确定要延期，你的第一反应是？',o:['立刻说明风险并附上两套补救方案','自己加班硬扛，先不声张','等领导问起来再解释'],a:0},
+ {q:'同事在会上公开反对你的方案，你会？',o:['把双方依据的数据摆出来逐条对齐','坚持己见，强调经验更足','直接请领导裁决'],a:0},
+ {q:'三件任务同时到期，如何排序？',o:['按影响面与截止时间排优先级并同步各方','从最简单的先做，凑完成数','谁催得最急先做谁'],a:0},
+ {q:'发现流程里一个无人注意的漏洞，你会？',o:['先量化损失，再带改进建议上报','当作没看见','在群里直接点名批评'],a:0},
+ {q:'面试官问：你最大的缺点是什么？',o:['说一个真实短板，并说明正在怎么补','说自己太追求完美','说自己没有缺点'],a:0},
+ {q:'客户临时提出合同外的新需求，你会？',o:['评估工作量，走变更流程再确认','先答应下来，维护关系要紧','直接拒绝，合同里没写'],a:0},
+ {q:'团队连续加班士气低落，作为负责人先？',o:['拆掉低价值工作，重排节奏并争取资源','请大家吃顿饭鼓鼓劲','强调项目重要性，要求再坚持'],a:0},
+ {q:'一笔支出可以走灰色方式省钱，你？',o:['拒绝并留痕，按合规路径重算','先做了再说，大家都这样','装作不知道，交给下属'],a:0},
+ {q:'入职三个月发现岗位与预期不符，你？',o:['先摸清可迁移能力，和主管谈职责边界','立刻开始投简历','消极应付，等试用期结束'],a:0},
+ {q:'下属犯了一个可挽回的错误，你会？',o:['一起复盘根因，补上检查机制','自己默默把坑填了','当众批评以儆效尤'],a:0},
+ {q:'公司砍预算，你的项目在名单里，你？',o:['用数据说明投入产出，给出缩减版方案','找关系把名额换给别人','接受结果，什么都不做'],a:0},
+ {q:'接到完全陌生的任务，第一步是？',o:['拆成可验证的小问题，定里程碑','先上网找模板照抄','等别人先做，跟着学'],a:0}
+];
+const RIBBONS=[
+ {id:'b1', n:'降临人间',d:'活到 5 岁'},
+ {id:'b2', n:'寒窗十载',d:'完成高中学业'},
+ {id:'b3', n:'象牙塔',  d:'取得本科及以上学历'},
+ {id:'b4', n:'第一份工',d:'入职一份全职工作'},
+ {id:'b5', n:'执子之手',d:'第一次结婚'},
+ {id:'b6', n:'血脉延续',d:'拥有第一个孩子'},
+ {id:'b7', n:'有产者',  d:'买下第一套房'},
+ {id:'b8', n:'百万富翁',d:'净资产达到 100 万'},
+ {id:'b9', n:'财务自由',d:'净资产达到 1000 万'},
+ {id:'b10',n:'名声在外',d:'名望达到 80'},
+ {id:'b11',n:'铁窗生涯',d:'人生第一次入狱'},
+ {id:'b12',n:'白手起家',d:'创办一家公司'},
+ {id:'b13',n:'功成身退',d:'把公司卖出去或成功退出'},
+ {id:'b14',n:'长寿',    d:'活到 80 岁'},
+ {id:'b15',n:'世代相传',d:'开启第 2 代人的人生'},
+ {id:'b16',n:'股神',    d:'股票累计盈利超过 100 万'},
+ {id:'b17',n:'桃李满堂',d:'拥有 3 个以上孩子'},
+ {id:'b18',n:'环球旅行家',d:'完成一次环球旅行'}
+];
+const TRAITS=[
+ {id:'t1',n:'天生聪慧',d:'每年智力额外成长'},
+ {id:'t2',n:'体弱多病',d:'健康衰减略快，要多照顾自己'},
+ {id:'t3',n:'含着金汤匙',d:'家境优渥，遗产更丰厚'},
+ {id:'t4',n:'天生丽质',d:'外貌起点更高'},
+ {id:'t5',n:'社交达人',d:'每年所有关系自然回温'},
+ {id:'t6',n:'倒霉蛋',d:'遭遇随机事件更频繁'},
+ {id:'t7',n:'意志坚韧',d:'快乐衰减更慢'}
+];
+const GOALS=[
+ {id:'g1',n:'百万富翁',d:'净资产达到 100 万'},
+ {id:'g2',n:'儿孙满堂',d:'拥有至少 3 个孩子'},
+ {id:'g3',n:'名声在外',d:'名望达到 80'},
+ {id:'g4',n:'有产者',d:'名下至少 2 套房'},
+ {id:'g5',n:'白手起家',d:'把一家公司做成功并退出'},
+ {id:'g6',n:'长寿',d:'活到 85 岁'},
+ {id:'g7',n:'学术巅峰',d:'取得硕士及以上学历'}
+];
+function goalDone(g,s){
+  if(g.id==='g1')return netWorthOf(s)>=1000000;
+  if(g.id==='g2')return s.rels.filter(r=>r.type==='child').length>=3;
+  if(g.id==='g3')return s.s.fame>=80;
+  if(g.id==='g4')return s.houses.length>=2;
+  if(g.id==='g5')return s.ribbons.includes('b13');
+  if(g.id==='g6')return s.age>=85;
+  if(g.id==='g7')return s.edu.level>=5;
+  return false;
+}
+
+/* ---- 角色档案与统计 ---- */
+const ZODIAC=['白羊','金牛','双子','巨蟹','狮子','处女','天秤','天蝎','射手','摩羯','水瓶','双鱼'];
+const BLOOD=['A','B','AB','O'];
+const EYES=['深棕','黑色','浅棕','蓝色','绿色','灰色'];
+const HAIR=['黑色','深棕','棕色','金色','红棕','银灰'];
+const SEXUALITY=['异性恋','双性恋','同性恋','泛性恋','无性恋'];
+const RELIGIONS=['佛教','基督教','伊斯兰教','道教','犹太教','印度教','无神论','人文主义'];
+const DEATH_CAUSES={
+ young:['一场意外事故','突发疾病','先天并发症','溺水','车祸'],
+ adult:['车祸','突发心脏病','中风','癌症','工作事故','一场意外','突发疾病'],
+ old:['在睡梦中安详离世','器官衰竭','阿尔茨海默症并发症','肺炎','心脏骤停','自然衰老'],
+ violent:['在冲突中受了重伤','帮派火并','越狱意外','执法冲突']
+};
+const HORSES=[{n:'疾风',odds:2.5},{n:'黑云',odds:4},{n:'小满',odds:6},{n:'孤注',odds:10}];
+const QUIZ=[
+ {q:'一光年是什么单位？',o:['时间','距离','速度'],a:1},
+ {q:'人体最大的器官是？',o:['心脏','皮肤','肝脏'],a:1},
+ {q:'水的化学式是？',o:['H2O','CO2','O2'],a:0},
+ {q:'一年有多少个节气？',o:['12','24','36'],a:1},
+ {q:'光速约为每秒多少公里？',o:['3 万','30 万','300 万'],a:1},
+ {q:'圆周率小数点后三位是？',o:['141','159','142'],a:0},
+ {q:'太阳系里最大的行星是？',o:['土星','木星','海王星'],a:1},
+ {q:'国际象棋棋盘有多少格？',o:['64','81','100'],a:0}
+];
+function defaultProfile(city){
+  return {zodiac:pick(ZODIAC),blood:pick(BLOOD),height:ri(152,188),weight:ri(45,82),
+    eyes:pick(EYES),hair:pick(HAIR),sexuality:pick(SEXUALITY),
+    languages:(city&&city.c!=='中国')?['英语','中文']:['中文'],
+    tattoos:[],piercings:[],surgeries:[],diseases:[],addictions:[],organDonor:chance(.5)};
+}
+function defaultStats(){
+  return {jobs:0,marriages:0,divorces:0,children:0,crimes:0,arrests:0,jailYears:0,
+    vacations:0,books:0,albums:0,movies:0,tours:0,races:0,casinoWins:0,lotteryWins:0,
+    surgeries:0,tattoos:0,pets:0,houses:0,cars:0,donations:0,friends:0,scratch:0,
+    maxNet:0,maxFame:0,events:0,quizzes:0};
+}
+function bump(k,n){if(!state.stats)state.stats=defaultStats();state.stats[k]=(state.stats[k]||0)+(n===undefined?1:n);}
+function rollDeathCause(){
+  const a=state.age;
+  if((state.career.prison>0&&chance(.25))||(state.career.gang&&chance(.15)))return pick(DEATH_CAUSES.violent);
+  if(state.s.health<25&&chance(.4))return pick(['长期疾病恶化','器官衰竭','慢性病并发症']);
+  if(a<18)return pick(DEATH_CAUSES.young);
+  if(a>=70)return pick(DEATH_CAUSES.old);
+  return pick(DEATH_CAUSES.adult);
+}
+const ICON=['学','职','心','友','钱','法','产','爱','媒','闲','信'];
+const GCOL=['#3f5bd6','#2f8f6b','#d9772f','#8a55c6','#c08a20','#b04a4a','#3c7fb8','#e0528a','#5b8dd6','#3aa39a','#8f7ad6'];
+const GROUPS=[
+ {id:'school',n:'学校',d:'读书、考试、社团与升学',acts:[
+  {id:'study',n:'用功读书',d:'智力 +，成绩 +，快乐略降'},
+  {id:'skip', n:'逃课出去玩',d:'快乐 +，智力与成绩下降'},
+  {id:'club', n:'加入社团',d:'快乐 +，有机会认识新朋友'},
+  {id:'cheat',n:'考试作弊',d:'成绩大涨，但可能被抓'},
+  {id:'bully',n:'欺负同学',d:'出风头，品格下降'},
+  {id:'prom', n:'参加校园舞会',d:'花点钱，快乐大涨，可能遇到心动的人'},
+  {id:'college',n:'申请大学',d:'18 岁后，需要成绩与学费'},
+  {id:'grad',n:'攻读研究生',d:'本科毕业后深造'},
+  {id:'dropout',n:'辍学',d:'提前离开校园'}]},
+ {id:'career',n:'职业',d:'求职、晋升、兼职与特殊职业',acts:[
+  {id:'jobs',n:'浏览招聘市场',d:'投递简历并参加面试'},
+  {id:'special',n:'争取特殊职业',d:'明星、运动员、宇航员、总统'},
+  {id:'overtime',n:'主动加班',d:'奖金与绩效，透支健康'},
+  {id:'slack',n:'适度摸鱼',d:'回血，绩效下降'},
+  {id:'promote',n:'申请晋升',d:'涨薪 25%'},
+  {id:'parttime',n:'做兼职',d:'未成年也能赚点零花钱'},
+  {id:'military',n:'参军',d:'18 岁起，服役 4 年'},
+  {id:'quit',n:'辞职',d:'离开当前岗位'},
+  {id:'retire',n:'退休',d:'60 岁后领养老金'}]},
+ {id:'mind',n:'身心',d:'健康、外貌与自我提升',acts:[
+  {id:'gym',n:'去健身房',d:'健康 +，外貌 +'},
+  {id:'library',n:'泡图书馆',d:'智力 +'},
+  {id:'meditate',n:'冥想放空',d:'快乐 +，健康小涨'},
+  {id:'doctor',n:'看医生',d:'花钱换健康'},
+  {id:'therapy',n:'心理咨询',d:'花钱换快乐'},
+  {id:'plastic',n:'整形手术',d:'大幅改善外貌，有风险'},
+  {id:'tattoo',n:'纹个身',d:'名望小涨，父母可能不理解'},
+  {id:'diet',n:'节食计划',d:'外貌与健康 +，快乐 -'},
+  {id:'vacation',n:'去度假',d:'三档行程任选'},
+  {id:'playtoys',n:'玩玩具',d:'快乐 +，智力小涨 · 仅幼年'},
+  {id:'cry',n:'哭闹一场',d:'发泄一下 · 仅婴幼儿'}]},
+ {id:'social',n:'社交与家庭',d:'朋友、恋人、婚姻、子女与宠物',acts:[
+  {id:'friend',n:'结识新朋友',d:'认识一个同龄人'},
+  {id:'date',n:'约会',d:'从朋友里选一个对象'},
+  {id:'propose',n:'求婚',d:'向恋人求婚'},
+  {id:'divorce',n:'离婚',d:'结束婚姻关系'},
+  {id:'child',n:'要个孩子',d:'需要配偶，或选择领养'},
+  {id:'adopt',n:'领养孩子',d:'给一个孩子一个家'},
+  {id:'visit',n:'陪陪家人',d:'提升所有亲属关系'},
+  {id:'gift',n:'送礼物',d:'花钱提升某段关系'},
+  {id:'pet',n:'养只宠物',d:'挑选一只 companion'},
+  {id:'move',n:'搬家 / 移民',d:'换一座城市生活'},
+  {id:'comingout',n:'向家人出柜',d:'坦诚自己的取向'},
+  {id:'religion',n:'寻找信仰',d:'加入一个宗教团体'},
+  {id:'breakup',n:'分手',d:'结束恋爱关系'},
+  {id:'post',n:'发一条动态',d:'免费涨名望，也可能翻车'},
+  {id:'stream',n:'开直播',d:'花 2,000，涨粉丝与名望'},
+  {id:'album',n:'出专辑 / 拍片子',d:'需名望 30，花 5 万搏一把'}]},
+ {id:'money',n:'金钱',d:'股市、创业、房产与投机',acts:[
+  {id:'market',n:'股市交易',d:'8 只股票，买卖与行情'},
+  {id:'startup',n:'创办公司',d:'选赛道、投钱、经营、退出'},
+  {id:'house',n:'购买房产',d:'四档住宅，会升值'},
+  {id:'car',n:'购买车辆',d:'四档座驾，会折旧'},
+  {id:'lottery',n:'买彩票',d:'2 元一注，万一中了呢'},
+  {id:'casino',n:'去赌场',d:'押一笔，输赢各半'},
+  {id:'crypto',n:'炒加密资产',d:'一年翻几倍或归零'},
+  {id:'bank',n:'存定期',d:'把钱存进银行吃利息'},
+  {id:'donate',n:'慈善捐赠',d:'花钱换名望与品格'},
+  {id:'ask',n:'向父母要钱',d:'关系好、家里有钱才给'},
+  {id:'loan',n:'申请贷款',d:'先拿钱，之后慢慢还'},
+  {id:'will',n:'订立遗嘱',d:'决定下一代能继承多少'}]},
+ {id:'crime',n:'犯罪',d:'高风险，可能被捕入狱',acts:[
+  {id:'pick',n:'扒窃',d:'小钱，低风险'},
+  {id:'shop',n:'商店行窃',d:'中等收益'},
+  {id:'hack',n:'网络诈骗',d:'需要智力，收益高'},
+  {id:'burglary',n:'入室盗窃',d:'高风险高回报'},
+  {id:'bankheist',n:'抢银行',d:'极高风险，可能长期服刑'},
+  {id:'gang',n:'加入帮派',d:'每年分红，风险剧增'},
+  {id:'escape',n:'越狱',d:'服刑中可用'},
+  {id:'behave',n:'好好表现',d:'服刑中可争取减刑'}]},
+ {id:'assets',n:'资产',d:'名下房、车、收藏与出售',acts:[
+  {id:'view',n:'查看资产清单',d:'房产、车辆与估值'},
+  {id:'sell',n:'出售资产',d:'变现房产或车辆'},
+  {id:'art',n:'收藏艺术品',d:'花钱买名望，偶尔大幅升值'}]},
+ {id:'love',n:'恋爱与家庭',d:'约会、婚礼、子女与陪伴',acts:[
+  {id:'date2',n:'约会',d:'从朋友里挑一个对象'},
+  {id:'propose2',n:'求婚',d:'向恋人求婚'},
+  {id:'wedding',n:'办一场婚礼',d:'花 3 万，正式成家'},
+  {id:'divorce2',n:'离婚',d:'结束婚姻'},
+  {id:'baby',n:'要个孩子',d:'需要配偶'},
+  {id:'adopt2',n:'领养孩子',d:'花 2 万'},
+  {id:'breakup2',n:'分手',d:'结束恋情'},
+  {id:'spendtime',n:'陪家人一整天',d:'所有亲属关系 +'},
+  {id:'familymeeting',n:'办家庭聚会',d:'花 8 千，关系大涨'},
+  {id:'gift2',n:'送礼物',d:'花钱拉近关系'},
+  {id:'askmoney',n:'向父母要钱',d:'关系好、家里有钱才给'}]},
+ {id:'media',n:'社交媒体与名望',d:'发帖、直播、出作品、经营粉丝',acts:[
+  {id:'post2',n:'发一条动态',d:'名望小涨，也可能翻车'},
+  {id:'stream2',n:'开直播',d:'花 2,000 涨粉'},
+  {id:'album2',n:'出专辑 / 拍电影',d:'名望 30，花 5 万搏一把'},
+  {id:'book',n:'写一本书',d:'智力 60，版税随名望'},
+  {id:'tour',n:'办巡回演出',d:'名望 30，花 5 万，收入很高'},
+  {id:'interview2',n:'接受专访',d:'名望 25，可能说错话'},
+  {id:'prank',n:'拍恶搞视频',d:'涨粉快，品格下降'},
+  {id:'troll',n:'网上引战',d:'名望涨，心情与品格下降'},
+  {id:'deleteacct',n:'注销账号',d:'名望下降，快乐回升'}]},
+ {id:'leisure',n:'休闲娱乐',d:'电影、演出、旅行与四个小游戏',acts:[
+  {id:'movie',n:'看场电影',d:'花 200，快乐 +'},
+  {id:'concert',n:'看演唱会',d:'花 1,500'},
+  {id:'bar',n:'去酒吧',d:'花 500，快乐 +，健康 -'},
+  {id:'sport',n:'看场比赛',d:'花 300'},
+  {id:'vacation2',n:'去度假',d:'三档行程任选'},
+  {id:'cruise',n:'坐邮轮',d:'花 3 万'},
+  {id:'spacetrip',n:'太空旅行',d:'花 200 万，名望大涨'},
+  {id:'horserace',n:'赛马下注',d:'选一匹马，赔率 2.5~10 倍'},
+  {id:'roulette',n:'轮盘赌',d:'押红 / 黑 / 单号'},
+  {id:'scratch',n:'刮刮乐',d:'刮开一个格子碰运气'},
+  {id:'quiz',n:'参加答题节目',d:'答对赢 3 万'}]},
+ {id:'faith',n:'信仰与公共生活',d:'祈祷、朝圣、投票与从政',acts:[
+  {id:'pray',n:'祈祷 / 静坐',d:'快乐与品格 +'},
+  {id:'pilgrimage',n:'去朝圣',d:'花 2 万'},
+  {id:'convert',n:'改变信仰',d:'换一个宗教'},
+  {id:'volunteer',n:'做志愿者',d:'品格与名望 +'},
+  {id:'vote',n:'参加投票',d:'成年后履行义务'},
+  {id:'debate',n:'参加公开辩论',d:'智力 +，名望波动'},
+  {id:'runforoffice',n:'竞选公职',d:'35 岁 · 名望 60 · 无犯罪记录'}]}
+];
+
+/* ================= 事件池 ================= */
+const EV=(id,stage,cond,title,desc,options)=>({id,stage,cond:cond||{},title,desc,options});
+const EVENTS=[
+ EV('e01','any',{},'地上的硬币','你在人行道上看到一枚硬币，旁边还有个捐款箱。',[
+  {n:'捡起来放进自己口袋',h:'现金 +20',e:{cash:20},r:'你把它塞进口袋，叮的一声。'},
+  {n:'投进捐款箱',h:'品格 +4，快乐 +3',e:{karma:4,happy:3},r:'有个路人冲你点了点头。'}]),
+ EV('e02','child',{},'幼儿园的手工课','老师让大家做一张贺卡送给最亲的人，你画到一半把胶水打翻了。',[
+  {n:'哭着找老师',h:'快乐 -3，父母关系 +4',e:{happy:-3,relParents:4},r:'老师帮你擦干净，妈妈来接你时抱了抱你。'},
+  {n:'自己收拾，重做一张',h:'智力 +3，快乐 +2',e:{smarts:3,happy:2},r:'第二张比第一张还好看。'}]),
+ EV('e03','child',{},'妈妈问今天怎么样','晚饭时妈妈问你今天在学校过得怎么样。',[
+  {n:'事无巨细讲一遍',h:'父母关系 +8',e:{relParents:8,happy:2},r:'她听了很久，笑得比你还开心。'},
+  {n:'"还行吧"',h:'无变化',e:{},r:'你低头扒了两口饭。'},
+  {n:'把考砸的卷子藏起来',h:'智力 +1，父母关系 -5',e:{smarts:1,relParents:-5},r:'书包夹层里多了一张皱巴巴的纸。'}]),
+ EV('e04','kid',{},'走廊上的碰撞','一个高年级学生故意撞了你一下，课本撒了一地。',[
+  {n:'当面对质',h:'名望 +5，健康 -6，快乐 +3',e:{fame:5,health:-6,happy:3},r:'围观的人替你叫好，鼻子有点疼。'},
+  {n:'默默捡起来',h:'快乐 -6，品格 +3',e:{happy:-6,karma:3},r:'你蹲下去一页页捡，铃声刚好响了。'},
+  {n:'告诉老师',h:'智力 +1，名望 -2',e:{smarts:1,fame:-2},r:'事情被处理了，但有人在背后嘀咕。'}]),
+ EV('e05','kid',{},'一张小纸条','同桌趁老师转身，推过来一张折得很小的纸条。',[
+  {n:'打开看，偷偷回一张',h:'快乐 +7，可能多个朋友',e:{happy:7,special:'friend'},r:'下课铃响时，你们已经约好一起去小卖部。'},
+  {n:'交给老师',h:'成绩 +4，快乐 -4',e:{gpa:4,happy:-4},r:'老师表扬了你，同桌一整周没跟你说话。'}]),
+ EV('e06','teen',{},'周末的派对','同学家办派对，据说会玩到很晚，而你明天还有测验。',[
+  {n:'去，玩到尽兴',h:'快乐 +14，成绩 -8，健康 -4',e:{happy:14,gpa:-8,health:-4,special:'friend'},r:'第二天早上你在考卷上写下了自己的名字，然后发了会儿呆。'},
+  {n:'去一下就回家',h:'快乐 +6，成绩 -2',e:{happy:6,gpa:-2},r:'你十点到家，还是把重点看了一遍。'},
+  {n:'不去，在家复习',h:'成绩 +10，快乐 -7',e:{gpa:10,happy:-7,smarts:2},r:'测验拿了高分，朋友圈里照片刷了屏。'}]),
+ EV('e07','teen',{},'被表白','有人在教学楼门口等你，憋了半天说喜欢你很久了。',[
+  {n:'答应试试看',h:'快乐 +12，多一段恋情',e:{happy:12,special:'lover'},r:'走廊上有人起哄，你耳朵有点烫。'},
+  {n:'婉拒，说现在想好好学习',h:'智力 +3，成绩 +3',e:{smarts:3,gpa:3,happy:-3},r:'对方点点头，说"那加油"。'},
+  {n:'当众笑出声',h:'名望 +3，品格 -8',e:{fame:3,karma:-8},r:'这件事在年级里传了整整一学期。'}]),
+ EV('e08','teen',{},'抽屉里的烟','朋友递来一支烟，说"不抽就是不够意思"。',[
+  {n:'接过来',h:'快乐 +5，健康 -9',e:{happy:5,health:-9},r:'你咳了半天，他们笑作一团。'},
+  {n:'拒绝，转身去打球',h:'健康 +6，名望 -2',e:{health:6,fame:-2},r:'操场上你投进了三个球。'}]),
+ EV('e09','any',{},'街头的抽奖','商场周年庆，花 200 元抽一次，头奖折现 6 万。',[
+  {n:'买一张试试',h:'12% 中 6 万',e:{cash:-200,gamble:[.12,60000]},g:{w:'居然中了头奖，停车场里多了一辆车。',l:'谢谢参与。你安慰自己：就当做公益。'}},
+  {n:'不参与',h:'无变化',e:{},r:'你把 200 元留在了钱包里。'}]),
+ EV('e10','any',{},'老家来电','母亲说家里屋顶漏雨，修一下要 8,000 元，语气里带着不好意思。',[
+  {n:'立刻打钱，多寄一倍',h:'花 16,000，快乐 +16',e:{cash:-16000,happy:16,karma:6},r:'家里很快修好了，母亲在电话那头笑得停不下来。'},
+  {n:'按报价打 8,000',h:'花 8,000',e:{cash:-8000,happy:7},r:'事情办妥了，家里人念叨了好几天。'},
+  {n:'说下个月再说',h:'快乐 -8，父母关系 -6',e:{happy:-8,relParents:-6},r:'电话那头沉默了两秒，说"没事，不急"。'}]),
+ EV('e11','adult',{hasJob:true},'深夜的加班电话','主管问你能不能接一个紧急项目，成了有奖金，但这个月会很累。',[
+  {n:'接下，拼一把',h:'奖金、绩效 +，健康 -',e:{cashRange:[8000,20000],health:-12,happy:-6,perf:22,fame:2},r:'项目按期交付，周会上被点名表扬。'},
+  {n:'婉拒，说明手头已排满',h:'保住身体',e:{happy:4,health:2,perf:-6},r:'你守住了边界，也没人为难你。'},
+  {n:'接下并拉同事分担',h:'稳妥，声望小涨',e:{cashRange:[3000,8000],fame:3,happy:-2,perf:8},r:'分工漂亮，只是功劳被摊薄了。'}]),
+ EV('e12','adult',{},'体检报告','几项指标飘红，医生建议调整作息，或者做个更细的检查。',[
+  {n:'安排全面检查与调理',h:'花 6,000，健康 +20',e:{cash:-6000,health:20,happy:3},r:'虚惊一场，但作息确实该改了。'},
+  {n:'办张健身卡自己练',h:'花 2,000，健康 +9',e:{cash:-2000,health:9},r:'去了三次，卡开始吃灰。'},
+  {n:'先不管',h:'健康 -10',e:{health:-10},r:'你把报告塞进抽屉最底层。'}]),
+ EV('e13','adult',{hasStock:true},'市场传闻','饭局上有人信誓旦旦地说，某只股票明年有"大动作"。',[
+  {n:'加仓，跟风赌一把',h:'持仓市值大幅波动',e:{portfolioSwing:.25},r:'你按传闻加了仓，接下来只能等市场给答案。'},
+  {n:'不听消息，按计划持有',h:'智力 +2',e:{smarts:2},r:'后来那条传闻被证伪，你什么也没做。'},
+  {n:'反而减掉一部分',h:'快乐 +3',e:{happy:3},r:'落袋为安，晚上睡得挺好。'}]),
+ EV('e14','adult',{minCash:20000},'前同事的邀约','一个离职的同事拉你合伙做小项目，要投 2 万，大概率打水漂。',[
+  {n:'投 2 万当个天使',h:'35% 拿回 6 万',e:{cash:-20000,gamble:[.35,60000]},g:{w:'小项目居然跑通了，分红到账时愣了一下。',l:'三个月后项目散伙，群再没人说话。'}},
+  {n:'只出力不出钱',h:'智力 +5，名望 +2',e:{smarts:5,fame:2,health:-3},r:'搭了几次手，学到不少东西。'},
+  {n:'礼貌拒绝',h:'无变化',e:{},r:'你祝他顺利，然后关掉对话框。'}]),
+ EV('e15','adult',{},'房东要涨租','房东发来消息，明年起租金上调 40%，或者你现在就搬走。',[
+  {n:'认了，继续住',h:'年度支出增加',e:{rentMul:1.4,happy:-3},r:'你回了句"好的"，心里有点堵。'},
+  {n:'连夜找房搬走',h:'花 6,000，健康 -4',e:{cash:-6000,health:-4,happy:2,rentMul:1},r:'折腾两天，新地方离地铁更近。'},
+  {n:'谈判，签长约换不涨价',h:'60% 成功',e:{fame:2,gamble:[.6,0]},g:{w:'房东答应了，两年不涨价。',l:'房东没松口，最后还是按原价续了。'}}]),
+ EV('e16','adult',{hasJob:true},'公司的期权','HR 说可以用三个月工资换一批期权，公司正在准备融资。',[
+  {n:'换，押注公司未来',h:'45% 拿回约 3 倍',e:{salaryGamble:3},g:{w:'融资落地，期权估值翻了几倍，你套现了一部分。',l:'融资没谈成，那批期权暂时只是一张纸。'}},
+  {n:'不换，现金落袋最实在',h:'快乐 +3',e:{happy:3},r:'你谢绝了，工资照发。'}]),
+ EV('e17','adult',{},'一笔莫名的入账','银行卡多出一笔 12,000 元，备注空白，银行说可能是系统错误。',[
+  {n:'主动联系银行退回',h:'名望 +12，品格 +10',e:{fame:12,karma:10,happy:5},r:'柜员连声道谢，你觉得这钱不拿反而舒服。'},
+  {n:'装作不知道',h:'现金 +12,000，快乐 -7',e:{cash:12000,happy:-7,karma:-6},r:'之后每次看余额，你都会想起这件事。'}]),
+ EV('e18','adult',{},'朋友结婚','多年好友发来请柬，婚礼在另一座城市。',[
+  {n:'飞过去，包个大红包',h:'花 5,000，名望 +7，快乐 +11',e:{cash:-5000,fame:7,happy:11},r:'你在现场见到很多年没见的人，值。'},
+  {n:'人到不了，礼到',h:'花 1,000',e:{cash:-1000,fame:2,happy:2},r:'你在视频里举了杯。'},
+  {n:'只发条祝福',h:'名望 -4',e:{fame:-4,happy:-3},r:'对方回了个"谢谢"，之后再没多聊。'}]),
+ EV('e19','adult',{hasStock:true},'股市暴跌','开盘一片惨绿，持仓集体跳水，群里开始互相安慰。',[
+  {n:'割肉离场',h:'卖出一半持仓',e:{sellHalf:true,happy:-5},r:'你点下卖出，手心有点出汗。'},
+  {n:'逆势加仓',h:'摊薄成本',e:{buyDip:true,fame:2},r:'你把剩下的子弹打了出去，然后关掉行情软件。'},
+  {n:'什么都不做',h:'智力 +2',e:{smarts:2},r:'你去泡了杯茶，决定今晚不看盘。'}]),
+ EV('e20','adult',{minSmarts:50},'一单私活','有人找你做一单私活，报酬可观，但要占用整个假期。',[
+  {n:'接下',h:'收入 1.2~3 万，健康 -8',e:{cashRange:[12000,30000],health:-8,perf:-4,smarts:3},r:'交付那天对方很满意，还问下次能不能继续。'},
+  {n:'介绍给朋友，收介绍费',h:'收入 2,000，名望 +4',e:{cash:2000,fame:4},r:'两边皆大欢喜。'},
+  {n:'假期就该休息',h:'健康 +7，快乐 +7',e:{health:7,happy:7},r:'你睡到自然醒，下午看了场电影。'}]),
+ EV('e21','adult',{minCash:250000},'县城的商铺','亲戚说县城有间小铺子转让，25 万包下，租金稳定但流动性差。',[
+  {n:'买下来收租',h:'花 25 万，之后每年 +3.2 万',e:{cash:-250000,passiveIncome:32000,fame:4},r:'合同签完，钥匙沉甸甸落在手心。'},
+  {n:'钱留着灵活用',h:'智力 +1',e:{smarts:1},r:'你谢过亲戚，继续看行情软件。'}]),
+ EV('e22','adult',{minFame:35},'公开分享的邀请','一个行业活动邀请你做 20 分钟分享。',[
+  {n:'接下，认真准备',h:'名望 +12，智力 +4',e:{fame:12,smarts:4,health:-5},r:'讲完有人围上来加微信，其中一位后来帮了大忙。'},
+  {n:'推给同事',h:'名望 -3',e:{fame:-3,happy:2},r:'同事讲得不错，你在台下鼓了掌。'}]),
+ EV('e23','any',{maxHealth:55},'眼前一黑','连续熬夜后你在会议室眼前一黑，被同事送去了医院。',[
+  {n:'住院观察一周',h:'花 12,000，健康 +32',e:{cash:-12000,health:32,happy:-3},r:'医生说了句"再晚点就麻烦了"。'},
+  {n:'开点药，第二天照常',h:'花 1,500，健康 +9',e:{cash:-1500,health:9},r:'你把药盒塞进抽屉，继续开会。'}]),
+ EV('e24','adult',{hasSpouse:true},'结婚纪念日','你完全忘了今天是结婚纪念日，而对方已经订好了餐厅。',[
+  {n:'连夜订一束花和礼物',h:'花 4,000，关系 +14',e:{cash:-4000,relSpouse:14,happy:6},r:'坐下时对方笑了，说"我猜你就会忘"。'},
+  {n:'装作早就记得',h:'关系 -6，快乐 -2',e:{relSpouse:-6,happy:-2},r:'整顿饭你都在小心措辞。'},
+  {n:'坦白道歉',h:'关系 +5，快乐 +3',e:{relSpouse:5,happy:3},r:'"下次记牢点"，然后就把甜点点了。'}]),
+ EV('e25','adult',{hasChild:true},'孩子的家长会','老师希望你多陪陪孩子，说最近他在课上不太说话。',[
+  {n:'调整工作，多陪一个月',h:'关系 +16，快乐 +8，绩效 -8',e:{relChildren:16,happy:8,perf:-8},r:'周末你们去了三次公园。'},
+  {n:'请个家教，补齐功课',h:'花 12,000，关系 -3',e:{cash:-12000,relChildren:-3},r:'成绩上去了，话还是不多。'}]),
+ EV('e26','adult',{hasStartup:true},'关键客户','一个大客户提出定制需求，做完有稳定收入，但会打乱产品节奏。',[
+  {n:'接定制，先活下来',h:'公司现金 +12 万',e:{startupCash:120000,startupRep:-5},r:'团队连轴转了两周，账上终于宽裕。'},
+  {n:'拒绝，守住产品线',h:'用户增长提速',e:{startupGrowth:.15,startupRep:4},r:'产品节奏保住了，自然增长明显加快。'}]),
+ EV('e27','adult',{hasStartup:true},'投资人的一句话','投资人听完路演，说"方向不错，但我更看重团队"。',[
+  {n:'高薪挖一位合伙人',h:'公司现金 -8 万，估值上修',e:{startupCash:-80000,startupVal:1},r:'人来了，下一轮路演底气不一样。'},
+  {n:'先靠现有班子跑数据',h:'智力 +2',e:{smarts:2},r:'你把这个建议记在本子上。'}]),
+ EV('e28','adult',{},'同学会','大学同学攒了个局，地点在城里新开的高级餐厅。',[
+  {n:'盛装出席，主动买单',h:'花 2,000，名望 +10',e:{cash:-2000,fame:10,happy:6},r:'你成了席间的话题人物。'},
+  {n:'到场，大家 AA',h:'花 400，名望 +4',e:{cash:-400,fame:4,happy:3},r:'聊得不错，换了几张名片。'},
+  {n:'推掉，在家看书',h:'智力 +3',e:{smarts:3,happy:-3},r:'你读完半本书，群里照片刷了屏。'}]),
+ EV('e29','adult',{},'猎头的私信','猎头说有个不错的坑，但要先付 5,000 元"内推服务费"，真假难辨。',[
+  {n:'付钱赌一把',h:'55% 涨薪 35%',e:{cash:-5000,gamble:[.55,0],onWin:{salaryMul:1.35}},g:{w:'居然是真的，新东家开的薪水高一截。',l:'钱一转过去，对方就把你拉黑了。'}},
+  {n:'婉拒，守住当前岗位',h:'智力 +1',e:{smarts:1},r:'你顺手更新了下简历。'}]),
+ EV('e30','adult',{hasJob:true},'行业寒冬','新闻里满屏裁员消息，你所在的行业开始收缩。',[
+  {n:'主动加班稳住位置',h:'健康 -10，绩效 +12',e:{health:-10,happy:-6,perf:12},r:'这轮调整你留了下来，但整个人瘦了一圈。'},
+  {n:'边上班边偷偷面试',h:'智力 +3，名望 +2',e:{smarts:3,fame:2,happy:-3},r:'你更新了作品集，接了两个电话面试。'},
+  {n:'照常作息',h:'18% 被优化',e:{gamble:[.82,0],loseJob:true},g:{w:'名单公布，没有你。',l:'HR 约你谈了半小时，你抱着纸箱走出大楼。'}}]),
+ EV('e31','senior',{},'老花镜','你发现看菜单要把它举得越来越远。',[
+  {n:'去配一副眼镜',h:'花 800，快乐 +5',e:{cash:-800,happy:5},r:'世界重新清晰了。'},
+  {n:'不服老，继续眯着眼',h:'健康 -3',e:{health:-3,happy:-2},r:'你把菜单递给了旁边的人。'}]),
+ EV('e32','senior',{hasChild:true},'孙辈的电话','孩子打来电话，说想带你去住一阵，语气里有点小心翼翼。',[
+  {n:'收拾行李就去',h:'快乐 +16，亲属关系 +12',e:{happy:16,relChildren:12,health:3},r:'客厅里多了很多吵闹声，你挺喜欢。'},
+  {n:'说自己习惯了老房子',h:'快乐 -4',e:{happy:-4},r:'挂了电话，你在阳台坐了很久。'}]),
+ EV('e33','any',{},'陌生人的求助','路边有人拦住你，说钱包丢了想借点路费，眼神躲闪。',[
+  {n:'给 200，不追问',h:'品格 +6，快乐 +4',e:{cash:-200,karma:6,happy:4},r:'他连声道谢，快步走远了。'},
+  {n:'帮他买张车票',h:'花 60，品格 +4',e:{cash:-60,karma:4},r:'你在售票机前站了几分钟。'},
+  {n:'摇头走开',h:'快乐 -2',e:{happy:-2},r:'走出十几米，你回头看了一眼。'}]),
+ EV('e34','adult',{minCash:15000},'新款设备','新设备发布，价格差不多是你一个月的结余。',[
+  {n:'买，快乐要趁早',h:'花 12,000，快乐 +15',e:{cash:-12000,happy:15},r:'开箱那半小时确实很快乐。'},
+  {n:'加入购物车，明年再说',h:'智力 +2',e:{smarts:2,happy:-2},r:'你关掉页面，去看了两篇测评。'},
+  {n:'把这笔钱投进市场',h:'按持仓买入',e:{invest:12000},r:'你顺手完成一次定投，心里挺踏实。'}]),
+ EV('e35','teen',{},'志愿表','班主任把志愿表放在你桌上，说"想清楚再填"。',[
+  {n:'填最想去的那所',h:'成绩 +6，快乐 +5',e:{gpa:6,happy:5,smarts:2},r:'笔尖落下的时候手有点抖。'},
+  {n:'填最稳的那所',h:'智力 +3，快乐 -3',e:{smarts:3,happy:-3},r:'父母松了口气，你没说什么。'}]),
+ EV('e36','any',{},'一场大雨','暴雨把路淹了，你站在屋檐下，手机只剩 8% 的电。',[
+  {n:'叫车，准时到',h:'花 200，快乐 +2',e:{cash:-200,happy:2},r:'你踩着点进了门，鞋还是湿的。'},
+  {n:'等雨停',h:'健康 +3，快乐 +4',e:{health:3,happy:4},r:'你看了半小时雨，反而没那么急了。'}]),
+ EV('e37','adult',{hasJob:true},'一次晋升面谈','主管找你聊，说有个带团队的位置，但意味着全年无休的会议。',[
+  {n:'接下',h:'薪资 +20%，健康 -8',e:{salaryMul:1.2,health:-8,happy:-3,fame:5},r:'名片上的头衔换了，日历也满了。'},
+  {n:'婉拒，说想专注专业',h:'快乐 +7，智力 +3',e:{happy:7,smarts:3},r:'你回到工位，把拖了两周的问题解决了。'}]),
+ EV('e38','prison',{},'铁窗里的一年','监狱里的日子按小时走，有人问你要不要搭伙。',[
+  {n:'低调服刑，看书度日',h:'智力 +6，健康 -3',e:{smarts:6,health:-3,happy:-2},r:'你读完了图书室里所有能借的书。'},
+  {n:'结交几个狱友',h:'名望 -2，快乐 +6，关系网变化',e:{happy:6,fame:-2,special:'friend'},r:'放风的时候有人给你递了根烟。'},
+  {n:'争取劳动减刑',h:'刑期可能缩短',e:{health:-5,special:'reduce'},r:'车间里的日子累，但管教记住了你。'}]),
+ EV('e39','adult',{minFame:20},'一条内容突然火了','你随手发的东西一夜之间被转得到处都是，手机一直震。',[
+  {n:'趁热打铁，连开几场直播',h:'名望 +8，粉丝大涨，健康 -6',e:{fame:8,health:-6,happy:6,special:'fans'},r:'三天没睡好，但粉丝数翻了一倍。'},
+  {n:'接一条广告，把流量变现',h:'收入 3~10 万，名望 -2',e:{cashRange:[30000,100000],fame:-2,karma:-2},r:'钱到账很快，评论区有人说你"变味了"。'},
+  {n:'删掉，当没发生过',h:'快乐 +5，名望 -4',e:{happy:5,fame:-4},r:'热度过去得比想象中快。'}]),
+ EV('e40','adult',{minFame:40},'舆论风波','一段旧采访被翻了出来，断章取义的截图正在流传。',[
+  {n:'公开道歉，说清楚来龙去脉',h:'名望 -3，品格 +8，快乐 -4',e:{fame:-3,karma:8,happy:-4},r:'风波两天就平了，有人夸你坦诚。'},
+  {n:'硬刚到底，一条都不删',h:'名望 +6，品格 -8，有风险',e:{fame:6,karma:-8,gamble:[.7,0]},g:{w:'支持的人更多了，热度反而帮你涨了粉。',l:'舆情彻底失控，代言全被撤下，名望大跌。'},onLose:{fame:-14,happy:-10}},
+  {n:'冷处理，等下一件大事盖过去',h:'名望 -5',e:{fame:-5,happy:2},r:'一周后确实没人再提了。'}]),
+ EV('e41','adult',{minFame:50},'粉丝见面会','主办方问你要不要办一场见面会，场地能坐两千人。',[
+  {n:'办，而且亲自到场',h:'花 3 万，名望 +10，粉丝大涨',e:{cash:-30000,fame:10,happy:12,special:'fans'},r:'散场后你在后台坐了很久，有点不真实。'},
+  {n:'改成线上，省点精力',h:'名望 +4，快乐 +5',e:{fame:4,happy:5},r:'弹幕刷得很快，你准时下了播。'},
+  {n:'婉拒，最近想安静一点',h:'快乐 +6，名望 -3',e:{happy:6,fame:-3},r:'你把那两个小时留给了自己。'}]),
+ EV('e42','any',{},'一颗松动的牙','你用舌头顶了一上午，它终于掉了。',[
+  {n:'OK',h:'继续',e:{happy:2},r:'你把牙放进纸巾里，郑重其事地收好。'}]),
+ EV('e43','any',{},'窗外的雨','雨下了一整夜，早上路上全是水洼。',[
+  {n:'挨个踩过去',h:'快乐 +4，健康 -1',e:{happy:4,health:-1},r:'鞋湿了，但踩得很准。'},
+  {n:'绕着走',h:'什么也没发生',e:{},r:'你准时到了，鞋是干的。'}]),
+ EV('e44','adult',{},'超市排队','你排的那队永远最慢。前面的老人正在一枚一枚数硬币。',[
+  {n:'耐心等着',h:'快乐 -2，品格 +3',e:{happy:-2,karma:3},r:'轮到你时，收银员说了句抱歉。'},
+  {n:'换一队',h:'五五开',e:{gamble:[.5,0]},g:{w:'新队伍三分钟就轮到了。',l:'新队伍的顾客开始逐张核对优惠券。'}}]),
+
+ EV('e45','child',{},'玩具被抢','沙坑里另一个孩子一把拿走了你的铲子，还理直气壮。',[
+  {n:'抢回来',h:'快乐 +5，品格 -4',e:{happy:5,karma:-4},r:'你抢回来了，也挨了一把沙子。'},
+  {n:'找大人告状',h:'父母关系 +4',e:{relParents:4,happy:2},r:'大人过来调解，铲子回到你手里。'},
+  {n:'换个地方玩',h:'快乐 -3，品格 +3',e:{happy:-3,karma:3},r:'你蹲到树荫下，开始挖别的坑。'}]),
+ EV('e46','kid',{},'忘带笔','考试铃响了你才发现，笔袋落在家里。',[
+  {n:'向同桌借',h:'关系 +，成绩不受影响',e:{special:'friend',happy:3},r:'同桌递来一支快没水的笔，够用了。'},
+  {n:'举手告诉老师',h:'智力 +2，名望 -2',e:{smarts:2,fame:-2},r:'老师从讲台抽屉里翻出一支。'},
+  {n:'用铅笔头硬写',h:'成绩 -6',e:{gpa:-6,happy:-4},r:'卷子最后几行淡得几乎看不见。'}]),
+ EV('e47','teen',{},'午餐钱','走廊上有人堵住你，说"借点钱花花"。',[
+  {n:'不给，直接走开',h:'健康 -5，品格 +5',e:{health:-5,karma:5,happy:-3},r:'肩膀被推了一下，但你没回头。'},
+  {n:'给了',h:'现金 -200，快乐 -6',e:{cash:-200,happy:-6},r:'这事后来变成了每周一次。'},
+  {n:'报告老师',h:'名望 -3，智力 +2',e:{fame:-3,smarts:2},r:'第二天走廊安静了，也有人开始绕着你走。'}]),
+ EV('e48','teen',{},'课桌里的纸条','一本借来的书里夹着一张折得很整齐的纸条，上面有你的名字。',[
+  {n:'按地址回一封',h:'快乐 +12，可能多一段恋情',e:{happy:12,special:'lover'},r:'一周后，你们在操场边站了很久。'},
+  {n:'装作没看见',h:'快乐 -3，智力 +2',e:{happy:-3,smarts:2},r:'纸条被你夹回原来的页码。'},
+  {n:'拿去给朋友看',h:'名望 +3，品格 -5',e:{fame:3,karma:-5},r:'这事传得比纸条本身快得多。'}]),
+ EV('e49','adult',{hasJob:true},'老板的咖啡','你端着两杯咖啡进会议室，一杯是自己的。老板指了指你手里那杯。',[
+  {n:'笑着递过去',h:'绩效 +12，快乐 -3',e:{perf:12,happy:-3},r:'会议后半程你一直在想楼下那台咖啡机。'},
+  {n:'假装没听懂',h:'绩效 -6，快乐 +4',e:{perf:-6,happy:4},r:'你喝完了一整杯，味道其实一般。'}]),
+ EV('e50','adult',{},'邻居的装修','楼上从早上八点开始砸墙，已经连续两周了。',[
+  {n:'上去理论',h:'快乐 -4，可能解决',e:{gamble:[.55,0]},g:{w:'对方道了歉，还把施工时间改到白天。',l:'门里传来一句"没办法"，钻头声更大了。'}},
+  {n:'买一副耳塞',h:'花 300，快乐 +5',e:{cash:-300,happy:5},r:'世界安静了不少。'},
+  {n:'忍着',h:'健康 -6，快乐 -8',e:{health:-6,happy:-8},r:'你开始每天很早就醒。'}]),
+ EV('e51','adult',{},'送错的外卖','门口放着一份不是你点的餐，盒子还是热的。',[
+  {n:'开门还给骑手',h:'品格 +7',e:{karma:7,happy:3},r:'骑手连声道谢，蹬着车走了。'},
+  {n:'吃了，就当加餐',h:'快乐 +8，健康 -2，品格 -5',e:{happy:8,health:-2,karma:-5},r:'味道意外地不错，你有点心虚。'}]),
+ EV('e52','adult',{},'复查通知','医院打电话来，让你把上次的检查再做一遍。',[
+  {n:'立刻预约',h:'花 6,000，健康 +15',e:{cash:-6000,health:15,happy:-3},r:'结果没事，你走出医院时买了杯奶茶。'},
+  {n:'拖一拖',h:'健康 -10',e:{health:-10,happy:-5},r:'你把短信划掉了。'}]),
+ EV('e53','any',{},'一箱旧照片','搬东西时翻出一个纸箱，里面全是没见过的老照片。',[
+  {n:'一张张看完',h:'快乐 +10，亲属关系 +5',e:{happy:10,relParents:5},r:'你在箱底坐了一下午。'},
+  {n:'拍几张发到家族群',h:'名望 +2，亲属关系 +8',e:{fame:2,relParents:8,happy:5},r:'群里难得热闹了一回。'},
+  {n:'原样放回去',h:'无变化',e:{},r:'箱子又被推进了柜子最里面。'}]),
+ EV('e54','adult',{hasJob:true},'面试迟到','去面试的路上堵死了，导航显示还要四十分钟。',[
+  {n:'打电话说明情况',h:'绩效 +5，品格 +3',e:{perf:5,karma:3,happy:2},r:'对方说"没事，我们等你"。'},
+  {n:'干脆掉头回家',h:'快乐 +6，名望 -4',e:{happy:6,fame:-4},r:'你在家门口坐了会儿，没上楼。'}]),
+ EV('e55','adult',{},'又一份请柬','不太熟的同事也给你发了喜帖，办公室里大家正在凑数。',[
+  {n:'按行情包 800',h:'花 800，名望 +3',e:{cash:-800,fame:3},r:'红包递出去，对方记了你的名字。'},
+  {n:'包 200，人到不了',h:'花 200',e:{cash:-200},r:'你在群里发了句恭喜。'},
+  {n:'不参与',h:'名望 -3，快乐 +3',e:{fame:-3,happy:3},r:'中午食堂里话题绕开了你。'}]),
+ EV('e56','adult',{hasStock:true},'股票群','群里有人晒出了翻倍的截图，问你要不要跟。',[
+  {n:'跟一笔',h:'持仓波动 ±20%',e:{portfolioSwing:.2},r:'你点开交易软件，输入了数量。'},
+  {n:'默默退群',h:'智力 +3，快乐 +4',e:{smarts:3,happy:4},r:'通知栏一下子清净了。'}]),
+ EV('e57','adult',{},'深夜来电','凌晨两点，一个陌生号码连打了三次。',[
+  {n:'接起来',h:'可能是好事，也可能是骚扰',e:{gamble:[.35,3000]},g:{w:'是多年没联系的老朋友，顺手还了欠你的 3,000。',l:'对面沉默三秒，挂了。你一晚上没睡好。'}},
+  {n:'关机继续睡',h:'健康 +5',e:{health:5,happy:2},r:'早上看见三个未接来电，你没回拨。'}]),
+ EV('e58','any',{},'捡到钱包','路边有个钱包，里面有钱和一张身份证。',[
+  {n:'按身份证找失主',h:'品格 +12，名望 +4',e:{karma:12,fame:4,happy:6},r:'对方赶来时一直在道谢。'},
+  {n:'交给警察',h:'品格 +8',e:{karma:8,happy:4},r:'做了登记，事情就结束了。'},
+  {n:'把现金拿走，钱包丢进桶里',h:'现金 +2,000，品格 -14',e:{cash:2000,karma:-14,happy:-6},r:'之后好几天你都绕着那条路走。'}]),
+ EV('e59','adult',{},'天花板的水渍','卫生间天花板上多了一圈深色的印子，还在慢慢扩大。',[
+  {n:'找人来修',h:'花 12,000',e:{cash:-12000,happy:5},r:'拆开才发现是楼上的管子，修了整整两天。'},
+  {n:'先拿盆接着',h:'花 0，快乐 -5',e:{happy:-5},r:'半夜滴答声特别清楚。'}]),
+ EV('e60','any',{},'陌生人的狗','公园里一只没牵绳的狗跑过来，蹲在你脚边不走。',[
+  {n:'陪它玩一会儿',h:'快乐 +9，健康 +2',e:{happy:9,health:2},r:'主人气喘吁吁地跑来，连说抱歉。'},
+  {n:'找主人',h:'品格 +4',e:{karma:4,happy:3},r:'你举着牵引绳在草坪边站了十分钟。'},
+  {n:'绕开',h:'无变化',e:{},r:'它跟了两步就停下了。'}]),
+ EV('e61','senior',{},'老朋友的电话','通讯录里一个很久没响过的名字，突然打来了。',[
+  {n:'聊到手机发烫',h:'快乐 +16',e:{happy:16},r:'挂断前约了下次见面，谁都没提是哪天。'},
+  {n:'寒暄两句就挂',h:'快乐 +3',e:{happy:3},r:'你说"改天再聊"，然后放下手机。'}]),
+ EV('e62','senior',{},'该立个遗嘱了','孩子欲言又止地提了一句，说"要不找个时间聊聊"。',[
+  {n:'坦然安排好',h:'快乐 +8，品格 +5',e:{happy:8,karma:5},r:'文件签完，一家人反而轻松了。'},
+  {n:'摆手说别提这个',h:'快乐 -5',e:{happy:-5},r:'话题就这么过去了。'}]),
+ EV('e63','prison',{},'放风时间','有人在上铺递下来一张纸条，说"今晚别睡太死"。',[
+  {n:'不理，照常作息',h:'健康 +3，品格 +3',e:{health:3,karma:3},r:'那一夜什么也没发生。'},
+  {n:'打听一下',h:'智力 +4，快乐 -3',e:{smarts:4,happy:-3},r:'你听懂了，然后决定装作没听懂。'}]),
+ EV('e64','adult',{hasSpouse:true},'两条杠','浴室里那个小东西，你盯了很久。',[
+  {n:'告诉配偶，一起准备',h:'快乐 +18，可能迎来孩子',e:{happy:18,special:'pregnancy',relSpouse:10},r:'两个人坐在客厅里，谁都没先说话。'},
+  {n:'先缓一缓，过段时间再说',h:'快乐 -5',e:{happy:-5,relSpouse:-4},r:'日子照过，这件事被放到了后面。'}]),
+ EV('e65','adult',{hasChild:true},'成绩单','孩子的成绩单摊在桌上，最下面一行有老师的评语。',[
+  {n:'先问问他怎么想',h:'亲属关系 +14，快乐 +5',e:{relChildren:14,happy:5},r:'聊到后来，说的已经不是分数了。'},
+  {n:'请个家教',h:'花 15,000，亲属关系 -3',e:{cash:-15000,relChildren:-3},r:'课排满了，饭桌上话变少了。'},
+  {n:'发一顿火',h:'亲属关系 -12，快乐 -6',e:{relChildren:-12,happy:-6},r:'门关上的声音比话还响。'}]),
+ EV('e66','adult',{},'宠物不见了','院子门没关严，回家时屋里安静得不对劲。',[
+  {n:'贴启事，找一整夜',h:'花 2,000，60% 找回来',e:{cash:-2000,gamble:[.6,0]},g:{w:'凌晨在隔壁小区找到了，正趴在别人家门口。',l:'启事贴了一圈，没人打来电话。'}},
+  {n:'等它自己回来',h:'快乐 -10',e:{happy:-10},r:'第二天早上，碗还是满的。'}]),
+ EV('e67','adult',{},'航班取消','值机口的大屏上，你的航班后面多了两个红字。',[
+  {n:'改签最近一班',h:'花 2,000，快乐 +3',e:{cash:-2000,happy:3},r:'多等了四个小时，总算起飞了。'},
+  {n:'要求全额退款',h:'智力 +2，快乐 -3',e:{smarts:2,happy:-3},r:'柜台前排了很长的队。'},
+  {n:'干脆不去了',h:'快乐 +8，健康 +3',e:{happy:8,health:3},r:'你回家睡了一整天。'}]),
+ EV('e68','adult',{minFame:20},'街头采访','有人举着话筒拦住你，说想问两个问题。',[
+  {n:'认真答完',h:'名望 +7，可能说错话',e:{fame:7,gamble:[.75,0]},g:{w:'片段播出来，评论区居然挺喜欢你。',l:'你那句口误被剪进了片头。'}},
+  {n:'摆手快走',h:'名望 -2',e:{fame:-2},r:'镜头转向了后面的人。'}]),
+ EV('e69','adult',{},'中奖短信','手机弹出一条"恭喜您被抽中"，附了一个短链接。',[
+  {n:'点开填资料',h:'大概率是骗局',e:{gamble:[.08,5000]},g:{w:'竟然是真的，5,000 元几天后到账。',l:'填完银行卡，半小时后多了几笔小额扣款。'},onLose:{cash:-1500,happy:-6}},
+  {n:'直接删掉',h:'智力 +2',e:{smarts:2},r:'你把号码也一并拉黑了。'}]),
+ EV('e70','any',{},'旧手机','抽屉里那台旧手机居然还能开机，里面存着很多年前的短信。',[
+  {n:'翻一晚上',h:'快乐 +9，名望 +1',e:{happy:9,fame:1},r:'有些名字你已经想不起是谁了。'},
+  {n:'恢复出厂设置，收好',h:'快乐 -3',e:{happy:-3},r:'屏幕亮了一下，然后彻底黑了。'},
+  {n:'挂到二手平台',h:'现金 +600',e:{cash:600,happy:2},r:'买家当天就取走了。'}]),
+ EV('e71','adult',{hasChild:true},'同学的孩子','家长会上碰到多年没见的同学，对方的孩子和你的孩子同班。',[
+  {n:'约两家人一起吃顿饭',h:'花 1,500，名望 +4，快乐 +8',e:{cash:-1500,fame:4,happy:8,relChildren:5},r:'小孩们先熟了，大人们聊到打烊。'},
+  {n:'点头打个招呼',h:'无变化',e:{},r:'散场时人太多，没再碰上。'}]),
+ EV('e72','any',{},'整栋楼停电','晚上八点，整层一下子黑了，窗外也是黑的。',[
+  {n:'找出蜡烛，坐着聊天',h:'快乐 +10，亲属关系 +6',e:{happy:10,relParents:6},r:'来电时，大家反而有点意犹未尽。'},
+  {n:'摸黑早点睡',h:'健康 +7',e:{health:7},r:'那是最近睡得最早的一次。'},
+  {n:'下楼看怎么回事',h:'智力 +2，名望 +2',e:{smarts:2,fame:2},r:'你顺便认识了三位邻居。'}]),
+ EV('e73','adult',{},'楼下的纸条','门上贴了张手写纸条，说你家昨晚的声音有点大。',[
+  {n:'敲门道歉',h:'品格 +7，名望 +2',e:{karma:7,fame:2,happy:2},r:'对方愣了一下，反而不好意思了。'},
+  {n:'当没看见',h:'名望 -3，快乐 -2',e:{fame:-3,happy:-2},r:'纸条过了几天自己掉了。'},
+  {n:'回贴一张更长的',h:'名望 +3，品格 -8',e:{fame:3,karma:-8,happy:-4},r:'楼道里此后多了好几张纸条。'}]),
+ EV('e74','adult',{},'诊室里的沉默','医生把片子挂上灯箱，停顿了几秒才开口。',[
+  {n:'问清楚，立刻开始治疗',h:'花 50,000，健康 +25',e:{cash:-50000,health:25,happy:-6},r:'走出诊室时，你把日程全改了。'},
+  {n:'换一家医院再查',h:'花 12,000，健康 +8',e:{cash:-12000,health:8,happy:-3},r:'第二份报告措辞温和了一些。'},
+  {n:'先不告诉任何人',h:'健康 -14，快乐 -12',e:{health:-14,happy:-12},r:'你把报告折了四折，塞进内袋。'}]),
+ EV('e99','graduate',{},'十八岁，人生的岔路','中学毕业了。父母把选择权交给你，桌上摊着几张表。',[
+  {n:'申请大学，继续读书',h:'需要智力 45，每年学费 2 万',e:{special:'college'},r:'你交了申请表，九月背着行李进了校门。'},
+  {n:'直接找工作',h:'立刻进入职场',e:{special:'work'},r:'你印了一沓简历，开始跑招聘会。'},
+  {n:'参军服役',h:'四年军旅，健康大涨',e:{special:'military'},r:'剪短头发那天，你拍了张照片寄回家。'},
+  {n:'先gap一年看看世界',h:'快乐 +18，智力 +4',e:{happy:18,smarts:4,cash:-10000,special:'gapyear'},r:'你打了三份短工，坐了很长的火车。'}])
+];
+
+/* ================= 状态 ================= */
+let state=null;
+function western(city){return city.c!=='中国';}
+function makeName(gender,city,surname){
+  if(western(city))return {first:pick(gender==='男'?WEST_M:WEST_F),last:surname||pick(WEST_L)};
+  return {first:pick(gender==='男'?GIVEN_M:GIVEN_F),last:surname||pick(SURNAMES)};
+}
+function fullName(x){return western({c:'美国'})&&/[A-Za-z]/.test(x.first)?x.first+' '+x.last:x.last+x.first;}
+function relObj(o){return Object.assign({id:'r'+Math.random().toString(36).slice(2,9),born:0,rel:50,alive:true,job:'',note:''},o);}
+function newState(opts){
+  opts=opts||{};
+  const gender=opts.gender||pick(['男','女']);
+  const city=opts.city||pick(CITIES);
+  const nm=makeName(gender,city,opts.surname);
+  const s={
+    v:1,gen:opts.gen||1,age:0,
+    name:fullName(nm),first:nm.first,last:nm.last,gender:gender,city:city.n,country:city.c,
+    alive:true,deathCause:'',
+    s:{health:ri(78,98),happiness:ri(55,80),smarts:ri(25,60),looks:ri(30,75),fame:ri(0,8),karma:50},
+    cash:opts.cash||ri(0,120),bank:0,crypto:0,debt:0,
+    edu:{level:0,years:0,gpa:ri(50,75),major:'',school:'',debt:0,university:false,done:false},
+    job:null,perf:40,career:{years:0,criminal:0,prison:0,military:0,retired:false,gang:false},
+    rels:[],houses:[],cars:[],pets:[],art:[],
+    familyWealth:opts.familyWealth!==undefined?opts.familyWealth:ri(0,5),
+    flags:{married:false,comingOut:false,religion:'无',pregnant:false,rentMul:1,passiveIncome:0,travel:false},
+    traits:opts.traits||[pick(TRAITS).id],fans:0,will:.72,goal:{id:pick(GOALS).id,done:false},
+    profile:defaultProfile(city),stats:defaultStats(),quizAnswer:null,creditBan:0,
+    portfolio:{},prices:{},hist:{},sentiment:0,mktHist:[100],news:[],
+    startup:null,draftIndustry:0,trades:0,stockProfit:0,
+    logs:[],netHist:[],ribbons:opts.ribbons||[],lineage:opts.lineage||[],milestones:[],
+    pendingEventId:null,pendingQueue:[],lastEventId:null,interview:null,acquisition:null,court:null,
+    tab:'activities',openGroup:'school',selected:'600101',acts:{},
+    totalEarned:0,totalSpent:0,estate:0
+  };
+  COMPANIES.forEach(c=>{s.prices[c.code]=c.price;s.hist[c.code]=[c.price];});
+  // 父母与兄弟姐妹
+  const fAge=ri(24,42),mAge=ri(22,40);
+  const dad=makeName('男',city),mom=makeName('女',city,nm.last);
+  s.rels.push(relObj({name:fullName(dad),type:'father',gender:'男',born:-fAge,rel:ri(55,85),job:pick(PARENT_JOBS)}));
+  s.rels.push(relObj({name:fullName(mom),type:'mother',gender:'女',born:-mAge,rel:ri(60,90),job:pick(PARENT_JOBS)}));
+  const nSib=ri(0,3);
+  for(let i=0;i<nSib;i++){
+    const g=pick(['男','女']),sn=makeName(g,city,nm.last);
+    s.rels.push(relObj({name:fullName(sn),type:'sibling',gender:g,born:ri(-12,8),rel:ri(40,75),job:''}));
+  }
+  if(opts.parentName)s.rels[0].note='上一代：'+opts.parentName;
+  if(s.traits.includes('t3'))s.familyWealth=Math.max(4,s.familyWealth);
+  if(s.traits.includes('t4'))s.s.looks=clamp(s.s.looks+20,0,100);
+  s.netHist.push(netWorthOf(s));
+  return s;
+}
+const num=v=>Number.isFinite(v)?v:0;
+function netWorthOf(s){
+  let v=num(s.cash)+num(s.bank)+num(s.crypto)-num(s.debt);
+  for(const k in s.portfolio)v+=num(s.portfolio[k].shares)*num(s.prices[k]);
+  s.houses.forEach(h=>v+=num(h.value));s.cars.forEach(c=>v+=num(c.value));s.art.forEach(a=>v+=num(a.value));
+  if(s.startup)v+=num(startupValOf(s))*.7;
+  return v;
+}
+function netWorth(){return netWorthOf(state);}
+function startupValOf(s){
+  const st=s.startup;if(!st)return 0;
+  const i=INDUSTRIES.find(x=>x.id===st.ind);
+  return Math.max(0,Math.round(st.revenue*i.mult*(1+st.growth*.5)+st.users*7+st.cash*.6));
+}
+function startupVal(){return startupValOf(state);}
+function holdingValue(){let v=0;for(const k in state.portfolio)v+=state.portfolio[k].shares*state.prices[k];return v;}
+function portfolioCount(){return Object.keys(state.portfolio).filter(k=>state.portfolio[k].shares>0).length;}
+function spouse(){return state.rels.find(r=>r.type==='spouse'&&r.alive);}
+function partner(){return state.rels.find(r=>r.type==='partner'&&r.alive);}
+function children(){return state.rels.filter(r=>r.type==='child'&&r.alive);}
+function parents(){return state.rels.filter(r=>(r.type==='father'||r.type==='mother'));}
+function friends(){return state.rels.filter(r=>r.type==='friend'&&r.alive);}
+function petsAlive(){return state.pets.filter(p=>p.alive);}
+function stage(){return state.age<6?'child':state.age<13?'kid':state.age<18?'teen':state.age<60?'adult':'senior';}
+function inSchool(){return state.edu.university||(state.age>=6&&state.age<18&&!state.edu.done);}
+function logTo(s,text,type){s.logs.unshift({a:s.age,t:text,type:type||'info'});if(s.logs.length>240)s.logs.length=240;}
+function addLog(t,type){logTo(state,t,type);}
+function save(){try{localStorage.setItem(LS,JSON.stringify(state));}catch(e){}}
+function load(){try{const raw=localStorage.getItem(LS);if(!raw)return false;const s=JSON.parse(raw);if(!s||s.v!==1||!s.s)return false;state=s;
+  state.traits=state.traits||[pick(TRAITS).id];state.fans=state.fans||0;
+  state.will=state.will||.72;state.goal=state.goal||{id:pick(GOALS).id,done:false};
+  state.pendingQueue=state.pendingQueue||[];state.creditBan=state.creditBan||0;
+  if(state.tab==='money'||state.tab==='log')state.tab='activities';
+  state.profile=state.profile||defaultProfile();state.stats=state.stats||defaultStats();
+  return true;}catch(e){return false;}}
+function setStat(k,d){state.s[k]=clamp(state.s[k]+d,0,100);}
+function addRibbon(id){
+  if(state.ribbons.includes(id))return;
+  state.ribbons.push(id);const r=RIBBONS.find(x=>x.id===id);
+  addLog('解锁彩带「'+r.n+'」：'+r.d,'good');toast('彩带解锁：'+r.n,'good');
+}
+function checkRibbons(){
+  if(state.age>=5)addRibbon('b1');
+  if(state.edu.level>=3)addRibbon('b2');
+  if(state.edu.level>=4)addRibbon('b3');
+  if(state.job)addRibbon('b4');
+  if(state.flags.married)addRibbon('b5');
+  if(children().length>=1)addRibbon('b6');
+  if(state.houses.length>=1)addRibbon('b7');
+  if(netWorth()>=1000000)addRibbon('b8');
+  if(netWorth()>=10000000)addRibbon('b9');
+  if(state.s.fame>=80)addRibbon('b10');
+  if(state.career.prison>0||state.career.criminal>0)addRibbon('b11');
+  if(state.startup)addRibbon('b12');
+  if(state.age>=80)addRibbon('b14');
+  if(state.gen>=2)addRibbon('b15');
+  if(state.stockProfit>=1000000)addRibbon('b16');
+  if(children().length>=3)addRibbon('b17');
+  if(state.flags.travel)addRibbon('b18');
+}
+function dot(t){return {good:'#128a4c',bad:'#d92b2b',money:'#c08a20',life:'#4a63dd'}[t]||'#9aa5bd';}
+
+/* ================= 弹窗 ================= */
+let toastTimer=null;
+function toast(msg,type){const el=document.getElementById('toast');el.textContent=msg;el.className='show'+(type?' '+type:'');
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.className='',2500);}
+function showModal(title,sub,body,foot,wide){
+  document.getElementById('modalTitle').textContent=title;
+  document.getElementById('modalSub').textContent=sub||'';
+  document.getElementById('modalBody').innerHTML=body;
+  document.getElementById('modalFoot').innerHTML=foot||'';
+  document.getElementById('modalBox').className='modal'+(wide?' wide':'');
+  document.getElementById('modalLayer').classList.add('show');
+}
+function closeModal(){const l=document.getElementById('modalLayer');l.classList.remove('show');l.classList.remove('sheet-mode');}
+function confirmModal(title,text,act){
+  showModal(title,'',`<div class="evtext">${esc(text)}</div>`,
+    `<button class="btn" data-act="closeModal">取消</button><button class="btn primary" data-act="${act}">确认</button>`);
+}
+
+/* ================= 图表 ================= */
+function lineChart(data,color){
+  if(!data||data.length<2)return '<div class="empty">再过几年就能看到走势了</div>';
+  const w=600,h=140,pad=12,mn=Math.min(...data),mx=Math.max(...data),sp=(mx-mn)||1;
+  const pts=data.map((v,i)=>[pad+i*(w-2*pad)/(data.length-1),h-pad-(v-mn)/sp*(h-2*pad)]);
+  const path=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+  const c=color||(data[data.length-1]>=data[0]?'#d92b2b':'#128a4c');
+  return `<svg class="chart" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+   <defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".2"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs>
+   <line x1="${pad}" y1="${h/2}" x2="${w-pad}" y2="${h/2}" stroke="#eceff6" stroke-dasharray="4 4"/>
+   <path d="${path} L ${pts[pts.length-1][0].toFixed(1)} ${h-pad} L ${pad} ${h-pad} Z" fill="url(#lg)"/>
+   <path d="${path}" fill="none" stroke="${c}" stroke-width="2.2" stroke-linejoin="round"/>
+   <circle cx="${pts[pts.length-1][0].toFixed(1)}" cy="${pts[pts.length-1][1].toFixed(1)}" r="3" fill="${c}"/></svg>`;
+}
+
+/* ================= 渲染 ================= */
+const TABS=[['activities','活动','活'],['relations','关系','人'],['career','职业','职'],['assets','资产','产'],['life','人生','生']];
+function render(){
+  const sc=document.getElementById('screen'),top=sc.scrollTop;
+  document.getElementById('sbLeft').textContent='LIFE SIM';
+  document.getElementById('sbRight').textContent='第 '+state.gen+' 代 · AGE '+state.age;
+  document.getElementById('hAvatar').textContent=state.last||state.first.slice(0,1);
+  document.getElementById('hName').textContent=state.name;
+  document.getElementById('hSub').textContent='AGE '+state.age+' · '+(state.gender==='男'?'MALE':'FEMALE')+' · '+state.city+'，'+state.country;
+  const ce=document.getElementById('hCash');ce.textContent=fmt(state.cash);ce.className='mono '+(state.cash<0?'down':'');
+  document.getElementById('hNet').textContent='净资产 '+short(netWorth());
+  const A=[['health','健康','#34c759'],['happiness','快乐','#ff9500'],['smarts','智力','#007aff'],['looks','外貌','#af52de'],['fame','名望','#ff2d55']];
+  document.getElementById('attrs').innerHTML=A.map(([k,n,c])=>`<div class="attr"><div class="lab">${n}</div><div class="bar"><i style="width:${clamp(state.s[k],0,100)}%;background:${c}"></i></div><div class="v">${Math.round(state.s[k])}</div></div>`).join('');
+  const pos=state.career.prison>0?'在服刑':(state.job?state.job.title:(inSchool()?EDU[state.edu.level]+'在读':state.edu.done?EDU[state.edu.level]+'毕业':'待业'));
+  document.getElementById('agebar').innerHTML=`<b>AGE ${state.age}</b><div class="track"><i style="width:${clamp(state.age/90*100,0,100)}%"></i></div><span>${pos}</span>`;
+  document.getElementById('tabs').innerHTML=TABS.map(([k,n,ic])=>`<button data-act="tab" data-id="${k}" class="${state.tab===k?'on':''}"><span class="tico">${ic}</span><span>${n}</span></button>`).join('');
+  const R={activities:renderActivities,relations:renderRelations,career:renderCareer,money:renderMoney,assets:renderAssets,life:renderLife,log:renderLog};
+  sc.innerHTML=(R[state.tab]||renderActivities)()
+    +((state.tab==='life')?renderProfileCard()+renderStatsCard()+renderLog():'')
+    +((state.tab==='assets')?financeCard():'');
+  sc.scrollTop=top;
+  const nb=document.querySelector('[data-act="next"]');
+  nb.disabled=!state.alive||!!(state.pendingEventId||state.interview||state.acquisition||state.court);
+  nb.textContent=state.alive?'AGE +1':'已故';
+}
+function actState(act){
+  const a=state.age,j=state.job,ed=state.edu;
+  const g=act.g;
+  if(g==='school'){
+    if(act.id==='college')return {ok:a>=18&&a<=25&&!ed.university&&ed.level<4,why:'18~25 岁且未在读大学'};
+    if(act.id==='grad')return {ok:ed.level>=4&&ed.level<6&&!ed.university,why:'需要本科毕业'};
+    if(act.id==='dropout')return {ok:a>=14&&a<18&&!ed.done,why:'需要在读中学'};
+    return {ok:inSchool()&&a>=6,why:'需要在校'};
+  }
+  if(g==='career'){
+    if(act.id==='parttime')return {ok:a>=14,why:'14 岁起'};
+    if(act.id==='military')return {ok:a>=18&&a<=30&&state.career.military===0&&!j,why:'18~30 岁且无工作'};
+    if(act.id==='retire')return {ok:a>=60&&!!j,why:'需 60 岁且在职'};
+    if(act.id==='special')return {ok:a>=16,why:'16 岁起'};
+    if(act.id==='jobs')return {ok:a>=16,why:'16 岁起'};
+    return {ok:!!j,why:'需要有工作'};
+  }
+  if(g==='mind'){
+    if(act.id==='playtoys')return {ok:a<=8,why:'仅幼年'};
+    if(act.id==='cry')return {ok:a<=5,why:'仅婴幼儿'};
+    if(act.id==='plastic')return {ok:a>=18&&state.cash>=30000,why:'成年且需 ¥30,000'};
+    if(act.id==='tattoo')return {ok:a>=16&&state.cash>=1500,why:'16 岁起且需 ¥1,500'};
+    return {ok:true};
+  }
+  if(g==='social'){
+    if(act.id==='album')return {ok:a>=16&&state.s.fame>=30&&state.cash>=50000,why:'名望 30 且需 ¥50,000'};
+    if(act.id==='stream')return {ok:a>=14&&state.cash>=2000,why:'14 岁起且需 ¥2,000'};
+    if(act.id==='propose')return {ok:a>=18&&!!partner()&&!state.flags.married,why:'需要成年恋人且未婚'};
+    if(act.id==='divorce')return {ok:!!spouse(),why:'需要配偶'};
+    if(act.id==='child')return {ok:a>=18&&!!spouse(),why:'需要成年且已婚'};
+    if(act.id==='adopt')return {ok:a>=25&&state.cash>=20000,why:'25 岁起且需 ¥20,000'};
+    if(act.id==='date')return {ok:a>=14&&friends().length>0,why:'14 岁起且需要朋友'};
+    if(act.id==='breakup')return {ok:!!partner(),why:'需要恋人'};
+    if(act.id==='visit')return {ok:parents().some(p=>p.alive)||children().length>0,why:'需要家人'};
+    if(act.id==='gift')return {ok:state.cash>=500&&state.rels.some(r=>r.alive),why:'需 ¥500'};
+    if(act.id==='comingout')return {ok:a>=14&&!state.flags.comingOut,why:'14 岁起'};
+    return {ok:true};
+  }
+  if(g==='money'){
+    if(act.id==='will')return {ok:a>=18,why:'需成年'};
+    if(act.id==='market'||act.id==='house'||act.id==='car')return {ok:a>=18,why:'需成年'};
+    if(act.id==='startup')return {ok:a>=18&&state.cash>=50000,why:'成年且需 ¥50,000'};
+    if(act.id==='ask')return {ok:a<25&&parents().some(p=>p.alive),why:'25 岁前且父母健在'};
+    if(act.id==='lottery')return {ok:state.cash>=2,why:'需 ¥2'};
+    if(act.id==='casino')return {ok:a>=18&&state.cash>=1000,why:'成年且需 ¥1,000'};
+    if(act.id==='crypto')return {ok:a>=18&&state.cash>=5000,why:'成年且需 ¥5,000'};
+    return {ok:true};
+  }
+  if(g==='crime'){
+    if(act.id==='escape'||act.id==='behave')return {ok:state.career.prison>0,why:'需服刑中'};
+    if(act.id==='gang')return {ok:a>=18&&!state.career.gang,why:'成年且未入帮派'};
+    if(act.id==='hack')return {ok:a>=16&&state.s.smarts>=55,why:'16 岁且智力 55'};
+    return {ok:a>=14,why:'14 岁起'};
+  }
+  if(g==='assets'){
+    if(act.id==='sell')return {ok:state.houses.length+state.cars.length+state.art.length>0,why:'需要可出售资产'};
+    return {ok:true};
+  }
+
+  if(g==='love'){
+    if(act.id==='propose2'||act.id==='wedding')return {ok:a>=18&&!!partner()&&!state.flags.married,why:'需要成年恋人且未婚'};
+    if(act.id==='divorce2')return {ok:!!spouse(),why:'需要配偶'};
+    if(act.id==='baby')return {ok:a>=18&&!!spouse(),why:'需要成年且已婚'};
+    if(act.id==='adopt2')return {ok:a>=25&&state.cash>=20000,why:'25 岁且需 ¥20,000'};
+    if(act.id==='date2')return {ok:a>=14&&friends().length>0,why:'14 岁起且需要朋友'};
+    if(act.id==='breakup2')return {ok:!!partner(),why:'需要恋人'};
+    if(act.id==='gift2')return {ok:state.cash>=500,why:'需 ¥500'};
+    if(act.id==='familymeeting')return {ok:state.cash>=8000,why:'需 ¥8,000'};
+    if(act.id==='askmoney')return {ok:a<25&&parents().some(p=>p.alive),why:'25 岁前且父母健在'};
+    return {ok:true};
+  }
+  if(g==='media'){
+    if(act.id==='tour')return {ok:a>=16&&state.s.fame>=30&&state.cash>=100000,why:'名望 30 且需 ¥100,000'};
+    if(act.id==='album2')return {ok:a>=16&&state.s.fame>=30&&state.cash>=50000,why:'名望 30 且需 ¥50,000'};
+    if(act.id==='book')return {ok:a>=18&&state.s.smarts>=60,why:'成年且智力 60'};
+    if(act.id==='interview2')return {ok:state.s.fame>=25,why:'名望 25'};
+    if(act.id==='stream2')return {ok:state.cash>=2000,why:'需 ¥2,000'};
+    if(act.id==='deleteacct')return {ok:state.fans>0,why:'需要先有粉丝'};
+    if(act.id==='post2'||act.id==='prank'||act.id==='troll')return {ok:a>=13,why:'13 岁起'};
+    return {ok:true};
+  }
+  if(g==='leisure'){
+    const cost={movie:200,concert:1500,bar:500,sport:300,cruise:30000,spacetrip:2000000};
+    if(act.id==='spacetrip')return {ok:a>=18&&state.cash>=2000000&&state.s.fame>=20,why:'成年 · 名望 20 · ¥200 万'};
+    if(act.id==='bar')return {ok:a>=18&&state.cash>=500,why:'成年且需 ¥500'};
+    if(act.id==='cruise')return {ok:a>=18&&state.cash>=30000,why:'成年且需 ¥30,000'};
+    if(cost[act.id])return {ok:state.cash>=cost[act.id],why:'需 '+fmt(cost[act.id])};
+    if(['horserace','roulette'].includes(act.id))return {ok:a>=18&&state.cash>=10000,why:'成年且需 ¥10,000'};
+    if(act.id==='quiz')return {ok:a>=16&&state.cash>=2000,why:'16 岁且需 ¥2,000'};
+    if(act.id==='scratch')return {ok:a>=16&&state.cash>=1000,why:'16 岁且需 ¥1,000'};
+    return {ok:true};
+  }
+  if(g==='faith'){
+    if(act.id==='vote')return {ok:a>=18,why:'成年'};
+    if(act.id==='runforoffice')return {ok:a>=35&&state.s.fame>=60&&state.career.criminal===0,why:'35 岁 · 名望 60 · 无犯罪记录'};
+    if(act.id==='pilgrimage')return {ok:a>=18&&state.cash>=20000,why:'成年且需 ¥20,000'};
+    if(act.id==='convert')return {ok:a>=16,why:'16 岁起'};
+    return {ok:true};
+  }
+
+  return {ok:true};
+}
+function renderActivities(){
+  const trTxt=state.traits.map(t=>(TRAITS.find(x=>x.id===t)||{n:''}).n).filter(Boolean).join('、')||'无';
+  const goal=GOALS.find(g=>g.id===state.goal.id)||GOALS[0];
+  const cashflow=(state.job?state.job.salary*12:0)+state.flags.passiveIncome-yearlyExpense();
+  const groups=GROUPS.map((g,i)=>{
+    const n=g.acts.filter(a=>actState({...a,g:g.id}).ok).length;
+    return `<div class="listrow" data-act="group" data-id="${g.id}">
+      <span class="ico" style="background:${GCOL[i]}">${ICON[i]}</span>
+      <span class="lt"><b>${g.n}</b><small>${g.d}</small></span>
+      <span class="pill gray">${n}</span><span class="chev">›</span></div>`;
+  }).join('');
+  const recent=state.logs.slice(0,4).map(l=>`<div class="logline"><span class="dot" style="background:${dot(l.type)}"></span><span class="when">AGE ${l.a}</span><span>${esc(l.t)}</span></div>`).join('');
+  return `<div class="card">
+      <div class="listrow" style="cursor:default"><span class="ico" style="background:#007aff;font-size:11px">${state.age}</span>
+        <span class="lt"><b>${state.age===0?'你出生了':state.name+'，'+state.age+' 岁'}</b>
+        <small>${state.city}，${state.country} · ${EDU[state.edu.level]} · 天赋 ${trTxt}</small></span></div>
+      <div class="kv"><span>人生目标</span><b>${goal.n}${state.goal.done?' · 已达成':' · '+goal.d}</b></div>
+      <div class="kv"><span>净资产 / 现金</span><b>${short(netWorth())} / ${fmt(state.cash)}</b></div>
+    </div>
+    <div class="card"><h3>ACTIVITIES <span class="tag">共 ${GROUPS.length} 类 · 点分类选动作</span></h3>${groups}</div>
+    <div class="card"><h3>THIS YEAR</h3>
+      <div class="kv"><span>身份</span><b>${state.career.prison>0?'服刑中 · 剩 '+state.career.prison+' 年':(state.job?state.job.title:(inSchool()?EDU[state.edu.level]+'在读':'待业'))}</b></div>
+      <div class="kv"><span>年现金流</span><b class="${sign(cashflow)}">${pf(cashflow)}</b></div>
+      <div class="kv"><span>关系 / 粉丝</span><b>${state.rels.filter(r=>r.alive).length} 人 · ${state.fans.toLocaleString('zh-CN')} 粉丝</b></div>
+      <div class="kv"><span>名下资产</span><b>${state.houses.length} 房 · ${state.cars.length} 车 · ${portfolioCount()} 股票</b></div>
+      <div class="kv"><span>遗嘱继承</span><b>${Math.round(state.will*100)}%</b></div>
+    </div>
+    <div class="card"><h3>RECENTLY</h3>${recent||'<div class="empty">还没有记录</div>'}</div>`;
+}
+function yearlyExpense(){
+  let e=24000*state.flags.rentMul;
+  if(state.houses.length)e+=state.houses.reduce((x,h)=>x+h.maint,0);
+  if(state.cars.length)e+=state.cars.length*4000;
+  if(state.flags.married)e+=20000;
+  e+=children().length*18000;
+  e+=petsAlive().length*2500;
+  if(state.houses.length===0&&state.age>=18)e+=36000*state.flags.rentMul;
+  return Math.round(e);
+}
+function relLabel(t){return {father:'父亲',mother:'母亲',sibling:'兄弟姐妹',friend:'朋友',partner:'恋人',spouse:'配偶',child:'子女',ex:'前任',pet:'宠物'}[t]||t;}
+function renderRelations(){
+  const groups=[['家人',['father','mother','sibling','child']],['伴侣',['spouse','partner','ex']],['朋友',['friend']]];
+  const blocks=groups.map(([title,types])=>{
+    const list=state.rels.filter(r=>types.includes(r.type));
+    if(!list.length)return '';
+    return `<div class="card"><h3>${title} <span class="tag">${list.length} 人</span></h3>${list.map(r=>{
+      const a=ageOf(r),dead=!r.alive;
+      return `<div class="rel"><div class="av ${dead?'gone':''}">${esc(r.name.slice(0,1))}</div>
+        <div class="info"><b>${esc(r.name)} ${dead?'<span class="pill gray">已故</span>':''}</b>
+        <small>${relLabel(r.type)} · ${a} 岁${r.job?' · '+esc(r.job):''}${r.type==='spouse'?' · 已婚':''}${r.type==='partner'?' · 恋爱中':''}</small>
+        <div class="rbar"><i style="width:${clamp(r.rel,0,100)}%"></i></div></div>
+        ${dead?'':`<button class="btn sm" data-act="relOpen" data-id="${r.id}">互动</button>`}</div>`;
+    }).join('')}</div>`;
+  }).join('');
+  const pets=`<div class="card"><h3>宠物 <span class="tag">${petsAlive().length} 只</span></h3>
+    ${state.pets.length?state.pets.map(p=>`<div class="kv"><span>${esc(p.name)} · ${p.alive?ageOf(p)+' 岁':'已离世'}</span><b>${p.alive?'陪伴中':'—'}</b></div>`).join(''):'<div class="empty">还没有宠物</div>'}</div>`;
+  const summary=`<div class="card"><h3>家庭概览</h3>
+    <div class="kv"><span>婚姻状态</span><b>${state.flags.married?'已婚':partner()?'恋爱中':'单身'}</b></div>
+    <div class="kv"><span>子女</span><b>${children().length} 个</b></div>
+    <div class="kv"><span>出柜 / 信仰</span><b>${state.flags.comingOut?'已坦诚':'未提及'} · ${esc(state.flags.religion)}</b></div>
+    <div class="kv"><span>家庭出身</span><b>${['清贫','普通','普通','小康','富裕','豪门'][state.familyWealth]}</b></div></div>`;
+  return summary+blocks+pets;
+}
+function renderCareer(){
+  const j=state.job;
+  const cur=j?`<div class="card"><h3>当前职位 <span class="tag">${state.career.years} 年工龄</span></h3>
+    <div class="tile"><div class="t-top"><div><b>${esc(j.title)}</b><div class="desc">${esc(coById(j.c).name)} · Lv.${j.level}</div></div><span class="pill">${fmt(j.salary)} / 月</span></div>
+    <div class="kv"><span>年薪</span><b>${fmt(j.salary*12)}</b></div><div class="kv"><span>绩效</span><b>${Math.round(state.perf)} / 100</b></div>
+    <div class="rbar"><i style="width:${clamp(state.perf,0,100)}%"></i></div></div></div>`:
+    `<div class="card"><div class="empty">目前没有全职工作。${state.age<16?'16 岁后可以开始找工作。':'去「活动 → 职业」浏览招聘市场。'}</div></div>`;
+  const list=JOBS.map(job=>{
+    const c=coById(job.c),okS=state.s.smarts>=job.smarts,okE=state.edu.level>=job.edu,okA=state.age>=job.age,okF=state.s.fame>=job.fame;
+    const ok=okS&&okE&&okA&&okF;
+    return `<div class="tile"><div class="t-top"><div><b>${esc(job.title)}</b><div class="desc">${esc(c.name)} · ${fmt(job.salary)}/月 · 面试难度 ${job.diff}</div></div></div>
+      <div class="req"><span class="${okS?'':'no'}">智力 ${job.smarts}</span><span class="${okE?'':'no'}">${EDU[job.edu]}及以上</span><span class="${okA?'':'no'}">${job.age} 岁</span>${job.fame?`<span class="${okF?'':'no'}">名望 ${job.fame}</span>`:''}</div>
+      <button class="btn sm ${ok?'primary':''}" data-act="apply" data-id="${job.id}" ${ok?'':'disabled'}>${ok?'投递简历':'条件不足'}</button></div>`;
+  }).join('');
+  const sp=SPECIAL_JOBS.map(s=>{
+    const ok=(state.s.fame>=(s.fame||0))&&(state.s.smarts>=(s.smarts||0))&&(state.s.health>=(s.health||0))&&state.edu.level>=(s.edu||0)&&state.age>=s.age&&(s.id!=='s6'||state.career.criminal===0)&&!state.career.prison;
+    return `<div class="tile"><div class="t-top"><div><b>${s.title}</b><div class="desc">${s.desc} · ${fmt(s.salary)}/月</div></div><span class="pill ${ok?'green':'gray'}">${ok?'可争取':'未达标'}</span></div>
+      <div class="req"><span>${s.need}</span></div><button class="btn sm ${ok?'primary':''}" data-act="applySpecial" data-id="${s.id}" ${ok?'':'disabled'}>试一试</button></div>`;
+  }).join('');
+  return cur+`<div class="card"><h3>招聘市场 <span class="tag">${JOBS.length} 个岗位</span></h3>${list}</div>
+    <div class="card"><h3>特殊职业 <span class="tag">名望 / 天赋路线</span></h3>${sp}</div>`;
+}
+function renderMoney(){
+  const hv=holdingValue();
+  return `<div class="card"><h3>财务概览 <span class="tag">净资产 ${short(netWorth())}</span></h3>
+    <div class="kv"><span>现金</span><b class="mono ${state.cash<0?'down':''}">${fmt(state.cash)}</b></div>
+    <div class="kv"><span>银行存款（年息 3%）</span><b class="mono">${fmt(state.bank)}</b></div>
+    <div class="kv"><span>加密资产</span><b class="mono">${fmt(state.crypto)}</b></div>
+    <div class="kv"><span>股票市值</span><b class="mono">${fmt(hv)}</b></div>
+    <div class="kv"><span>创业权益</span><b class="mono">${fmt(state.startup?startupVal()*.7:0)}</b></div>
+    <div class="kv"><span>负债</span><b class="mono down">${fmt(state.debt)}</b></div>
+    <div class="kv"><span>年度固定支出</span><b class="mono">${fmt(yearlyExpense())}</b></div>
+    <div class="qrow"><button class="btn sm primary" data-act="showMarket">打开股市</button><button class="btn sm primary" data-act="showStartup">打开公司</button></div></div>
+    <div class="card"><h3>净资产轨迹 <span class="tag">${state.age} 年</span></h3>${lineChart(state.netHist.length>1?state.netHist:[netWorth(),netWorth()],'#3f5bd6')}</div>
+    <div class="card"><h3>市场与收入</h3>
+      <div class="kv"><span>市场情绪</span><b>${state.sentiment>.25?'乐观':state.sentiment<-.25?'谨慎':'中性'}</b></div>
+      <div class="kv"><span>被动收入 / 年</span><b class="mono up">${fmt(state.flags.passiveIncome)}</b></div>
+      <div class="kv"><span>累计收入 / 支出</span><b>${short(state.totalEarned)} / ${short(state.totalSpent)}</b></div>
+      <div class="kv"><span>股票已实现盈亏</span><b class="mono ${sign(state.stockProfit)}">${pf(state.stockProfit)}</b></div>
+      <div class="kv"><span>交易次数</span><b>${state.trades}</b></div></div>
+    <div class="card"><h3>市场快讯</h3>${state.news.slice(0,5).map(n=>`<div class="news"><span class="dot" style="background:${n.d>=0?'#d92b2b':'#128a4c'}"></span>${esc(n.t)} <span class="muted tiny">${n.a} 岁</span></div>`).join('')||'<div class="empty">暂无快讯</div>'}</div>`;
+}
+function renderAssets(){
+  const h=state.houses.length?state.houses.map((x,i)=>`<div class="tile"><div class="t-top"><div><b>${esc(x.name)}</b><div class="desc">${x.year} 岁购入 · 年维护 ${fmt(x.maint)}</div></div><span class="pill green">${short(x.value)}</span></div></div>`).join(''):'<div class="empty">名下没有房产</div>';
+  const c=state.cars.length?state.cars.map(x=>`<div class="kv"><span>${esc(x.name)} · ${x.year} 岁购入</span><b class="mono">${short(x.value)}</b></div>`).join(''):'<div class="empty">名下没有车辆</div>';
+  const a=state.art.length?state.art.map(x=>`<div class="kv"><span>${esc(x.name)}</span><b class="mono">${short(x.value)}</b></div>`).join(''):'<div class="empty">没有收藏品</div>';
+  return `<div class="card"><h3>房产 <span class="tag">${state.houses.length} 套</span></h3>${h}</div>
+   <div class="card"><h3>车辆 <span class="tag">${state.cars.length} 辆</span></h3>${c}</div>
+   <div class="card"><h3>收藏品 <span class="tag">${state.art.length} 件</span></h3>${a}</div>
+   <div class="card"><h3>资产合计</h3><div class="kv"><span>房产 + 车辆 + 收藏</span><b class="mono">${fmt(state.houses.reduce((x,y)=>x+y.value,0)+state.cars.reduce((x,y)=>x+y.value,0)+state.art.reduce((x,y)=>x+y.value,0))}</b></div>
+   <div class="hint">房产每年随市场升值，车辆每年折旧。可在「活动 → 资产」出售。</div></div>`;
+}
+function renderLife(){
+  const tr=state.traits.map(t=>(TRAITS.find(x=>x.id===t)||{n:''}).n).filter(Boolean).join('、')||'无';
+  const g=GOALS.find(x=>x.id===state.goal.id)||GOALS[0];
+  const rib=RIBBONS.map(r=>`<div class="ribbon ${state.ribbons.includes(r.id)?'':'off'}"><span class="rbadge">${state.ribbons.includes(r.id)?'✓':'·'}</span><div><b>${r.n}</b><div class="tiny muted">${r.d}</div></div></div>`).join('');
+  const lin=state.lineage.length?state.lineage.map(l=>`<div class="kv"><span>第 ${l.gen} 代 · ${esc(l.name)}</span><b>${l.age} 岁 · ${short(l.net)}</b></div>`).join(''):'<div class="empty">你是家族的第一代</div>';
+  return `<div class="card banner"><h2>${esc(state.name)} · 第 ${state.gen} 代</h2><p>${state.age} 岁 · ${state.gender} · 生于 ${esc(state.city)}，${esc(state.country)} · 净资产 ${short(netWorth())}</p></div>
+   <div class="card"><h3>档案</h3>
+    <div class="kv"><span>品格值</span><b>${Math.round(state.s.karma)} / 100</b></div>
+    <div class="kv"><span>学历 / 专业</span><b>${EDU[state.edu.level]}${state.edu.major?' · '+esc(state.edu.major):''}</b></div>
+    <div class="kv"><span>犯罪记录</span><b>${state.career.criminal} 次${state.career.prison>0?' · 服刑中':''}</b></div>
+    <div class="kv"><span>军旅 / 帮派</span><b>${state.career.military?state.career.military+' 年':'无'} / ${state.career.gang?'已加入':'无'}</b></div>
+    <div class="kv"><span>学贷</span><b class="mono">${fmt(state.edu.debt)}</b></div>
+    <div class="kv"><span>累计收入</span><b>${short(state.totalEarned)}</b></div></div>
+   <div class="card"><h3>天赋与人生目标</h3>
+    <div class="kv"><span>出生天赋</span><b>${tr}</b></div>
+    <div class="kv"><span>人生目标</span><b>${g.n} · ${state.goal.done?'已达成':'进行中'}</b></div>
+    <div class="tiny muted">${g.d}</div>
+    <div class="kv" style="margin-top:6px"><span>社交粉丝</span><b>${state.fans.toLocaleString('zh-CN')} 人</b></div>
+    <div class="kv"><span>遗嘱安排</span><b>遗产的 ${Math.round(state.will*100)}% 留给下一代</b></div></div>
+   <div class="card"><h3>成就彩带 <span class="tag">${state.ribbons.length} / ${RIBBONS.length}</span></h3>${rib}</div>
+   <div class="card"><h3>家族树</h3>${lin}</div>
+   <div class="card"><h3>存档</h3><div class="qrow"><button class="btn sm" data-act="save">保存进度</button><button class="btn sm danger" data-act="reset">新建人生</button></div>
+    <div class="hint">进度自动保存在本机浏览器。角色去世后可选择一名后代继续下一世代。</div></div>`;
+}
+function renderLog(){
+  const g={};state.logs.forEach(l=>{const d=Math.floor(l.a/10)*10;(g[d]=g[d]||[]).push(l);});
+  return Object.keys(g).sort((a,b)=>b-a).map(k=>`<div class="card"><h3>${k} ~ ${Number(k)+9} 岁 <span class="tag">${g[k].length} 条</span></h3>
+   ${g[k].map(l=>`<div class="logline"><span class="dot" style="background:${dot(l.type)}"></span><span class="when">${l.a} 岁</span><span>${esc(l.t)}</span></div>`).join('')}</div>`).join('')||'<div class="card"><div class="empty">还没有记录</div></div>';
+}
+
+
+function showMiniGame(kind){
+  if(kind==='horse'){
+    showListModal('赛马场','押 ¥10,000，选一匹',HORSES.map((h,i)=>({id:i,n:h.n,
+      d:'赔率 '+h.odds+' 倍 · 命中率约 '+Math.round(70/h.odds)+'%',
+      tag:fmt(Math.round(10000*h.odds)),btn:'押它',ok:state.cash>=10000})),'doHorse');
+  }else if(kind==='roulette'){
+    showListModal('轮盘','押 ¥10,000',[
+      {id:'red',n:'押红色',d:'约 47% 命中，赔 2 倍',tag:'2x',btn:'下注',ok:state.cash>=10000},
+      {id:'black',n:'押黑色',d:'约 47% 命中，赔 2 倍',tag:'2x',btn:'下注',ok:state.cash>=10000},
+      {id:'lucky',n:'押单个号码',d:'约 6% 命中，赔 16 倍',tag:'16x',btn:'下注',ok:state.cash>=10000}
+    ],'doRoulette');
+  }else if(kind==='scratch'){
+    showListModal('刮刮乐','¥1,000 一张，三格里有一格藏奖',[0,1,2].map(i=>({id:i,n:'刮开第 '+(i+1)+' 格',
+      d:'奖金 ¥2,000 ~ ¥20,000',tag:'¥1,000',btn:'刮开',ok:state.cash>=1000})),'doScratch');
+  }else if(kind==='quiz'){
+    if(state.cash<2000){toast('报名费 ¥2,000 不够','bad');return;}
+    const q=pick(QUIZ);state.quizAnswer=q.a;
+    showListModal('答题节目 · 报名费 ¥2,000',q.q,q.o.map((o,i)=>({id:i,n:o,d:'答对赢 ¥5,000',
+      tag:['A','B','C'][i],btn:'选这个',ok:true})),'doQuiz');
+  }
+}
+function doHorse(i){
+  const h=HORSES[Number(i)];if(!h||state.cash<10000)return;
+  if(!gameGuard('horse',1))return;
+  state.cash-=10000;bump('races');
+  if(chance(clamp(.7/h.odds,.05,.6))){
+    const w=Math.round(10000*h.odds);state.cash+=w;state.totalEarned+=w;
+    addLog('赛马：'+h.n+'第一个冲线，赢了 '+fmt(w)+'。','money');toast('赢了 '+fmt(w),'good');
+  }else{addLog('赛马：'+h.n+'没跑进前三。','bad');toast('没中','bad');}
+  closeModal();save();render();
+}
+function doRoulette(k){
+  if(state.cash<10000)return;
+  if(!gameGuard('roulette',1))return;
+  state.cash-=10000;bump('races');
+  if(chance(k==='lucky'?.06:.47)){
+    const w=10000*(k==='lucky'?16:2);state.cash+=w;state.totalEarned+=w;bump('casinoWins');
+    addLog('轮盘押中，赢了 '+fmt(w)+'。','money');toast('赢了 '+fmt(w),'good');
+  }else{addLog('轮盘没押中。','bad');toast('庄家通吃','bad');}
+  closeModal();save();render();
+}
+function doScratch(i){
+  if(state.cash<1000)return;
+  if(!gameGuard('scratch',1))return;
+  state.cash-=1000;bump('scratch');
+  if(Number(i)===ri(0,2)){
+    const w=ri(1500,3500);state.cash+=w;state.totalEarned+=w;bump('lotteryWins');
+    addLog('刮刮乐中了 '+fmt(w)+'。','money');toast('中了 '+fmt(w),'good');
+  }else{addLog('刮刮乐：谢谢参与。','bad');toast('没中','bad');}
+  closeModal();save();render();
+}
+function doQuiz(i){
+  if(state.cash<2000){toast('报名费 ¥2,000 不够','bad');return;}
+  if(!gameGuard('quiz',1))return;
+  state.cash-=2000;state.totalSpent+=2000;bump('quizzes');
+  if(Number(i)===state.quizAnswer){
+    state.cash+=5000;state.totalEarned+=5000;setStat('smarts',3);setStat('fame',4);
+    addLog('答题节目一路答对，扣除报名费后抱走 ¥5,000。','good');toast('答对了！','good');
+  }else{setStat('happiness',-4);addLog('答题节目第一题就答错了。','bad');toast('答错了','bad');}
+  state.quizAnswer=null;closeModal();save();render();
+}
+function renderProfileCard(){
+  const p=state.profile||defaultProfile();
+  return `<div class="card"><h3>PROFILE <span class="tag">出生档案</span></h3>
+    <div class="kv"><span>星座 / 血型</span><b>${p.zodiac}座 · ${p.blood} 型</b></div>
+    <div class="kv"><span>身高 / 体重</span><b>${p.height} cm · ${p.weight} kg</b></div>
+    <div class="kv"><span>眼睛 / 发色</span><b>${p.eyes} / ${p.hair}</b></div>
+    <div class="kv"><span>性取向</span><b>${p.sexuality}</b></div>
+    <div class="kv"><span>语言</span><b>${(p.languages||[]).join('、')}</b></div>
+    <div class="kv"><span>国籍 / 信仰</span><b>${esc(state.country)} · ${esc(state.flags.religion)}</b></div>
+    <div class="kv"><span>纹身 / 穿孔 / 整形</span><b>${p.tattoos.length} / ${p.piercings.length} / ${p.surgeries.length}</b></div>
+    <div class="kv"><span>病史 / 成瘾</span><b>${p.diseases.length?esc(p.diseases.join('、')):'无'} / ${p.addictions.length?esc(p.addictions.join('、')):'无'}</b></div>
+    <div class="kv"><span>器官捐献</span><b>${p.organDonor?'已登记':'未登记'}</b></div></div>`;
+}
+function renderStatsCard(){
+  const st=state.stats||defaultStats();
+  const rows=[
+    ['最高净资产',short(st.maxNet||0)],['最高名望',Math.round(st.maxFame||0)],
+    ['工作 / 工龄',(st.jobs||0)+' 份 · '+state.career.years+' 年'],
+    ['结婚 / 离婚',(st.marriages||0)+' / '+(st.divorces||0)],
+    ['子女 / 朋友',state.rels.filter(r=>r.type==='child').length+' / '+(st.friends||0)],
+    ['犯罪 / 被捕 / 服刑',(st.crimes||0)+' / '+(st.arrests||0)+' / '+(st.jailYears||0)+' 年'],
+    ['度假 / 赛马 / 刮刮乐',(st.vacations||0)+' / '+(st.races||0)+' / '+(st.scratch||0)],
+    ['书籍 / 专辑 / 巡演',(st.books||0)+' / '+(st.albums||0)+' / '+(st.tours||0)],
+    ['纹身 / 整形 / 宠物',(st.tattoos||0)+' / '+(st.surgeries||0)+' / '+(st.pets||0)],
+    ['房产 / 车辆',state.houses.length+' / '+state.cars.length],
+    ['答题节目 / 经历事件',(st.quizzes||0)+' / '+(st.events||0)],
+    ['粉丝 / 彩带',state.fans.toLocaleString('zh-CN')+' / '+state.ribbons.length]
+  ];
+  return `<div class="card"><h3>STATISTICS <span class="tag">一生数据</span></h3>
+    ${rows.map(([k,v])=>`<div class="kv"><span>${k}</span><b>${v}</b></div>`).join('')}</div>`;
+}
+
+function financeCard(){
+  return `<div class="card"><h3>MONEY <span class="tag">净资产 ${short(netWorth())}</span></h3>
+    <div class="kv"><span>现金 / 银行</span><b>${fmt(state.cash)} / ${fmt(state.bank)}</b></div>
+    <div class="kv"><span>股票市值</span><b>${fmt(holdingValue())}</b></div>
+    <div class="kv"><span>加密资产 / 负债</span><b>${fmt(state.crypto)} / ${fmt(state.debt)}</b></div>
+    <div class="kv"><span>年度固定支出</span><b>${fmt(yearlyExpense())}</b></div>
+    <div class="kv"><span>累计收入 / 支出</span><b>${short(state.totalEarned)} / ${short(state.totalSpent)}</b></div>
+    <div class="qrow" style="padding:10px 16px"><button class="btn sm primary" data-act="showMarket">股市交易</button><button class="btn sm primary" data-act="showStartup">我的公司</button></div>
+  </div>`;
+}
+
+function showGroupSheet(id){
+  const g=GROUPS.find(x=>x.id===id);if(!g)return;
+  const avail=g.acts.filter(a=>actState({...a,g:g.id}).ok);
+  const rows=avail.length?avail.map(a=>`<div class="listrow" data-act="runSheet" data-id="${g.id}:${a.id}">
+      <span class="lt"><b>${a.n}</b><small>${a.d}</small></span><span class="chev">›</span></div>`).join('')
+    :'<div class="empty">这个年龄还没有能做的事，先长大几岁吧。</div>';
+  showModal(g.n,'今年可做 '+avail.length+' 件事 · 每年每类一次',`<div style="margin:0 -20px">${rows}</div>`,
+    `<button class="btn" data-act="closeModal">完成</button>`);
+  document.getElementById('modalLayer').classList.add('sheet-mode');
+}
+
+/* ================= 弹层视图 ================= */
+function showMarketOverlay(){
+  const sel=coByCode(state.selected)||COMPANIES[0],p=state.prices[sel.code],h=state.hist[sel.code]||[p];
+  const chg=h.length>1?p/h[h.length-2]-1:0,per=p/h[0]-1;
+  const rows=COMPANIES.map(c=>{
+    const pr=state.prices[c.code],hh=state.hist[c.code],d=hh.length>1?pr/hh[hh.length-2]-1:0,pos=state.portfolio[c.code];
+    return `<tr ${c.code===sel.code?'style="background:#f7f9ff"':''}><td><button class="btn ghost sm" data-act="select" data-id="${c.code}" style="font-weight:700">${esc(c.name)}</button><div class="tiny muted">${c.code} · ${esc(c.sector)}</div></td>
+      <td class="num mono">${pr.toFixed(2)}</td><td class="num mono ${sign(d)}">${pct(d)}</td>
+      <td class="num mono">${pos?pos.shares.toLocaleString('zh-CN'):'—'}</td>
+      <td class="num"><button class="btn sm buy" data-act="trade" data-id="${c.code}:buy">买</button> <button class="btn sm sell" data-act="trade" data-id="${c.code}:sell" ${pos?'':'disabled'}>卖</button></td></tr>`;
+  }).join('');
+  const posRows=Object.keys(state.portfolio).filter(k=>state.portfolio[k].shares>0).map(k=>{
+    const c=coByCode(k),q=state.portfolio[k],pr=state.prices[k],pl=q.shares*(pr-q.cost);
+    return `<tr><td>${esc(c.name)}</td><td class="num mono">${q.shares.toLocaleString('zh-CN')}</td><td class="num mono">${q.cost.toFixed(2)}</td><td class="num mono">${pr.toFixed(2)}</td><td class="num mono ${sign(pl)}">${pf(pl)}</td></tr>`;
+  }).join('');
+  showModal('证券市场',state.age+' 岁 · 每年结算一次行情',`
+    <div class="card" style="margin-bottom:10px"><h3>${esc(sel.name)} <span class="tag">${sel.code}</span></h3>
+      <div style="display:flex;align-items:baseline;gap:10px"><b style="font-size:23px" class="mono">${p.toFixed(2)}</b><span class="mono ${sign(chg)}">${pct(chg)} 本年</span><span class="pill ${sign(per)}">累计 ${pct(per)}</span></div>
+      ${lineChart(h)}<div class="legend"><span>${esc(sel.sector)} · 波动 ${sel.beta}</span><span>年化股息 ${(sel.div*100).toFixed(1)}%</span></div></div>
+    <div class="card" style="margin-bottom:10px"><h3>行情列表</h3><div class="tbl-wrap"><table><thead><tr><th>公司</th><th class="num">现价</th><th class="num">本年</th><th class="num">持仓</th><th class="num">操作</th></tr></thead><tbody>${rows}</tbody></table></div></div>
+    <div class="card" style="margin-bottom:0"><h3>我的持仓 <span class="tag">市值 ${fmt(holdingValue())}</span></h3>
+      <div class="tbl-wrap"><table><thead><tr><th>公司</th><th class="num">股数</th><th class="num">成本</th><th class="num">现价</th><th class="num">盈亏</th></tr></thead><tbody>${posRows||'<tr><td colspan="5"><div class="empty">还没有持仓</div></td></tr>'}</tbody></table></div>
+      <div class="hint">红涨绿跌 · 交易手续费 0.1% · 每年按持仓派息。可用现金 ${fmt(state.cash)}。</div></div>`,
+    `<button class="btn" data-act="closeModal">关闭</button>`,true);
+}
+function showStartupOverlay(){
+  const s=state.startup;
+  if(!s){
+    const cards=INDUSTRIES.map((x,i)=>`<div class="tile ${i===state.draftIndustry?'':''}" style="${i===state.draftIndustry?'border-color:var(--brand);background:#f8f9ff':''}"><div class="t-top"><b>${x.name}</b><span class="pill ${i===state.draftIndustry?'':'gray'}">${i===state.draftIndustry?'已选择':'估值 '+x.mult+'x'}</span></div><div class="desc">${x.desc} · 年增长基准 ${(x.growth*100).toFixed(0)}%</div><button class="btn sm" data-act="draftInd" data-id="${i}">选择赛道</button></div>`).join('');
+    const tiers=[50000,150000,400000];
+    showModal('创办一家公司',state.age+' 岁 · 现金 '+fmt(state.cash),`
+      <div class="card" style="margin-bottom:10px"><h3>第一步：选赛道</h3>${cards}</div>
+      <div class="card" style="margin-bottom:0"><h3>第二步：投入启动资金</h3>
+      ${tiers.map((t,i)=>`<div class="tile"><div class="t-top"><b>${short(t)}</b><span class="pill gray">${['轻装上阵','标准配置','高举高打'][i]}</span></div>
+        <div class="desc">团队 ${2+i*2} 人 · 起始用户约 ${Math.round(300+t/1000).toLocaleString('zh-CN')} 人</div>
+        <button class="btn sm primary" data-act="found" data-id="${t}" ${state.cash<t?'disabled':''}>${state.cash<t?'现金不足':'注册公司'}</button></div>`).join('')}
+      <div class="hint">公司现金与个人现金分开。盈利后可分红，也可在估值高点出售或等待收购。</div></div>`,
+      `<button class="btn" data-act="closeModal">关闭</button>`,true);
+    return;
+  }
+  const i=INDUSTRIES.find(x=>x.id===s.ind),val=startupVal();
+  const st=s.profitStreak>=2?'盈利期':s.cash<30000?'现金流告急':s.year<3?'孵化期':'成长期';
+  const acts=[['invest','追加投资 5 万'],['market','营销投放 2 万'],['hire','扩招团队 8 万'],['pivot','战略转型'],['dividend','股东分红'],['exit','出售 / 清算']];
+  showModal(esc(s.name),i.name+' · 第 '+s.year+' 年 · '+st,`
+    <div class="card" style="margin-bottom:10px"><h3>经营面板 <span class="tag">估值 ${short(val)}</span></h3>
+      <div class="kv"><span>公司现金</span><b class="mono ${s.cash<0?'down':''}">${fmt(s.cash)}</b></div>
+      <div class="kv"><span>年营收 / 年成本</span><b class="mono">${fmt(s.revenue)} / ${fmt(s.cost)}</b></div>
+      <div class="kv"><span>年度净利</span><b class="mono ${sign(s.revenue-s.cost)}">${pf(s.revenue-s.cost)}</b></div>
+      <div class="kv"><span>活跃用户 / 口碑</span><b>${Math.round(s.users).toLocaleString('zh-CN')} / ${Math.round(s.rep)}</b></div>
+      <div class="kv"><span>团队 / 累计投入</span><b>${s.team} 人 / ${short(s.invested)}</b></div></div>
+    <div class="card" style="margin-bottom:10px"><h3>估值走势</h3>${lineChart(s.valHist.length>1?s.valHist:[val,val],'#8a63d2')}</div>
+    <div class="card" style="margin-bottom:0"><h3>本年度经营决策</h3><div class="qrow">${acts.map(([a,n])=>`<button class="btn sm" data-act="startupAct" data-id="${a}" ${state.acts.startup===state.age?'disabled':''}>${n}</button>`).join('')}</div>
+      <div class="hint">${state.acts.startup===state.age?'今年已经做过决策了。':'每年限一次。公司现金耗尽且连续亏损会倒闭。'}</div></div>`,
+    `<button class="btn" data-act="closeModal">关闭</button>`,true);
+}
+function showListModal(title,sub,items,act,foot){
+  showModal(title,sub,items.map((x,i)=>`<div class="tile"><div class="t-top"><div><b>${esc(x.n)}</b><div class="desc">${esc(x.d)}</div></div><span class="pill ${x.ok?'':'gray'}">${esc(x.tag||'')}</span></div>
+    ${x.ok?`<button class="btn sm primary" data-act="${act}" data-id="${x.id!==undefined?x.id:i}">${esc(x.btn||'选择')}</button>`:''}</div>`).join(''),foot||`<button class="btn" data-act="closeModal">关闭</button>`);
+}
+function showRelOverlay(id){
+  const r=state.rels.find(x=>x.id===id);if(!r)return;
+  const opts=[['chat','聊聊天','免费 · 关系 +6，快乐 +3'],['time','共度一天','免费 · 关系 +12，快乐 +6，健康 -2'],['gift','送一份礼物','花 2,000 · 关系 +18'],['argue','吵一架','关系 -12，快乐 -5']];
+  const extra=r.type==='partner'?`<button class="btn sm" data-act="proposeDirect" data-id="${r.id}">求婚</button>`:'';
+  showModal(esc(r.name),relLabel(r.type)+' · '+ageOf(r)+' 岁 · 关系 '+Math.round(r.rel),
+    `<div class="evtext">${esc(r.name)}，${relLabel(r.type)}，${ageOf(r)} 岁${r.job?'，'+esc(r.job):''}。当前关系 <b>${Math.round(r.rel)}</b> / 100。</div>`+
+    opts.map(([a,n,d])=>`<button class="opt" data-act="relAct" data-id="${r.id}:${a}"><b>${n}</b><small>${d}</small></button>`).join('')+
+    (extra?`<div class="qrow">${extra}</div>`:''),
+    `<button class="btn" data-act="closeModal">关闭</button>`);
+}
+function showCourt(){
+  const c=state.court;if(!c)return;
+  showModal('出庭受审',c.charge+' · 建议刑期 '+c.years+' 年',
+    `<div class="evtext">你被指控「${esc(c.charge)}」。法官等着你的答复，旁听席上有人在小声说话。</div>
+     <button class="opt" data-act="courtOpt" data-id="plead"><b>认罪，争取从轻</b><small>刑期减少约三成，留下犯罪记录</small></button>
+     <button class="opt" data-act="courtOpt" data-id="lawyer"><b>花 20,000 请律师</b><small>约 55% 免于服刑，失败则维持原判</small></button>
+     <button class="opt" data-act="courtOpt" data-id="fight"><b>坚持无罪抗辩</b><small>40% 当庭释放，60% 刑期加重</small></button>`,
+    '');
+}
+
+function cityOptionsHtml(){
+  const g={};CITIES.forEach((c,i)=>{(g[c.c]=g[c.c]||[]).push('<option value="'+i+'">'+esc(c.n)+'</option>');});
+  return '<option value="">随机</option>'+Object.keys(g).map(k=>'<optgroup label="'+esc(k)+'">'+g[k].join('')+'</optgroup>').join('');
+}
+function showNewLifeModal(){
+  const cur=CITIES.findIndex(c=>c.n===state.city);
+  showModal('NEW LIFE','自定义这一世的起点',
+    `<div class="evtext" style="text-align:left">给自己起个名字，选性别和出生地。留空就交给运气。</div>
+     <label class="tiny muted">姓名</label>
+     <input class="input" id="nlName" maxlength="24" placeholder="当前随机：${esc(state.name)}">
+     <div class="qrow" style="margin-top:10px">
+       <div style="flex:1;min-width:0"><label class="tiny muted">性别</label>
+         <select class="input" id="nlGender"><option value="random">随机</option><option value="男" ${state.gender==='男'?'selected':''}>男</option><option value="女" ${state.gender==='女'?'selected':''}>女</option></select></div>
+       <div style="flex:1;min-width:0"><label class="tiny muted">出生地 / 国家</label>
+         <select class="input" id="nlCity">${cityOptionsHtml()}</select></div>
+     </div>
+     <div style="margin-top:10px"><label class="tiny muted">家庭条件</label>
+       <select class="input" id="nlWealth">
+         <option value="-1">随机</option><option value="0">清贫</option><option value="2">普通</option>
+         <option value="4">小康</option><option value="5">富裕</option>
+       </select></div>
+     <div class="hint" style="padding-left:0">也可以直接点「完全随机」一键投胎。开局后仍可在「人生」页重新创建。</div>`,
+    `<button class="btn" data-act="randomLife">完全随机</button><button class="btn primary" data-act="startCustom">开始人生</button>`);
+  const sel=document.getElementById('nlCity');if(sel&&cur>=0)sel.value=String(cur);
+}
+function beginLife(opts,name){
+  state=newState(opts||{});
+  if(name){
+    const nm=String(name).trim().slice(0,24);
+    if(nm){
+      if(western({c:state.country})){
+        const parts=nm.split(/\s+/);
+        state.first=parts[0];state.last=parts.slice(1).join(' ')||pick(WEST_L);
+        state.name=state.first+' '+state.last;
+      }else{state.name=nm;state.last=nm.slice(0,1);state.first=nm.slice(1)||nm;}
+    }
+  }
+  addLog('你出生在 '+state.city+'，'+state.country+'。父亲是'+state.rels[0].job+'，母亲是'+state.rels[1].job+'。','life');
+  addLog('家里条件'+(state.familyWealth>=4?'相当不错':state.familyWealth>=2?'还算过得去':'比较紧张')+'。人生从 0 岁开始。','life');
+  addLog('提示：点「AGE +1」长大一岁，在「活动」里选择要做的事。','info');
+  closeModal();save();render();toast('新的人生开始了','good');
+}
+function startCustomLife(){
+  const nmEl=document.getElementById('nlName'),gEl=document.getElementById('nlGender'),
+        cEl=document.getElementById('nlCity'),wEl=document.getElementById('nlWealth');
+  if(!nmEl||!gEl||!cEl||!wEl)return;
+  const nm=nmEl.value.trim(),g=gEl.value,ci=cEl.value,fw=parseInt(wEl.value,10);
+  const city=ci===''?pick(CITIES):(CITIES[Number(ci)]||pick(CITIES));
+  beginLife({gender:g==='random'?pick(['男','女']):g,city:city,
+    familyWealth:(fw<0||!Number.isFinite(fw))?ri(0,5):fw},nm);
+}
+
+function ribbonGrid(){
+  const got=RIBBONS.filter(r=>state.ribbons.includes(r.id));
+  if(!got.length)return '<div class="empty">这一生没有留下彩带</div>';
+  const cols=['#fff0ef','#eafaf0','#eaf3ff','#fff6e0','#f5ecff'];
+  const inks=['#ff3b30','#248a3d','#007aff','#c08a20','#af52de'];
+  return '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:0 16px 12px">'+
+    got.map((r,i)=>`<div style="background:${cols[i%5]};color:${inks[i%5]};border-radius:8px;padding:8px 5px;text-align:center;font-size:11px;font-weight:600">${r.n}</div>`).join('')+'</div>';
+}
+function showObituary(){
+  const nw=netWorth(),will=state.will||.72;
+  const heirs=children().filter(r=>r.alive);
+  const opts=heirs.slice(0,4).map((r,i)=>`<button class="opt" data-act="nextGen" data-id="${r.id}"><b>以 ${esc(r.name)} 的身份继续</b><small>${ageOf(r)} 岁 · 继承约 ${short(nw*will)}</small></button>`).join('');
+  showModal('人生落幕',state.name+' · '+state.age+' 岁 · 第 '+state.gen+' 代',
+    `<div class="evtext">${esc(state.deathCause)}</div>
+     <div class="rbox"><div class="tiny muted">最终净资产</div><div class="big ${sign(nw)}">${short(nw)}</div>
+       <p class="tiny muted">${esc(state.city)}，${esc(state.country)} · ${EDU[state.edu.level]} · ${state.job?esc(state.job.title):'无业'} · 彩带 ${state.ribbons.length} 枚</p></div>
+     <div class="card" style="margin-top:10px"><h3>RIBBONS <span class="tag">${state.ribbons.length} / ${RIBBONS.length}</span></h3>${ribbonGrid()}</div>
+     <div class="card" style="margin-top:10px"><h3>一生大事</h3>${state.logs.slice(0,6).map(l=>`<div class="logline"><span class="dot" style="background:${dot(l.type)}"></span><span class="when">${l.a} 岁</span><span>${esc(l.t)}</span></div>`).join('')}</div>
+     <div class="card" style="margin-bottom:0"><h3>选择继承人，开启下一世代</h3>
+      ${opts||'<div class="empty">没有在世子女，将由家族中的远房后代继承。</div>'}
+      ${heirs.length?'':'<button class="opt" data-act="nextGen" data-id="new"><b>由远房侄辈继承</b><small>继承约 '+short(nw*will)+'，新的人生从 0 岁开始</small></button>'}
+      <div class="hint">股市、房产与部分遗产会延续到下一世代；工作、婚姻与犯罪记录归零。</div></div>`,
+    `<button class="btn" data-act="reset">新建人生</button>`,true);
+}
+
+/* ================= 交易 ================= */
+let tradeCtx=null;
+function buyShares(code,q){
+  q=Math.floor(Number(q));if(!Number.isFinite(q)||q<=0)return false;
+  const p=state.prices[code],total=p*q*1.001;
+  if(total>state.cash){toast('可用现金不足','bad');return false;}
+  state.cash-=total;const pos=state.portfolio[code]||{shares:0,cost:0};
+  pos.cost=(pos.cost*pos.shares+p*q)/(pos.shares+q);pos.shares+=q;state.portfolio[code]=pos;state.trades++;
+  addLog('买入 '+coByCode(code).name+' '+q.toLocaleString('zh-CN')+' 股，花费 '+fmt(total)+'。','money');return true;
+}
+function sellShares(code,q){
+  q=Math.floor(Number(q));if(!Number.isFinite(q)||q<=0)return false;
+  const pos=state.portfolio[code];if(!pos||pos.shares<q){toast('持仓股数不足','bad');return false;}
+  const p=state.prices[code],gain=p*q*.999,profit=q*(p-pos.cost);
+  state.cash+=gain;state.stockProfit+=profit;pos.shares-=q;if(pos.shares<=0)delete state.portfolio[code];
+  state.trades++;addLog('卖出 '+coByCode(code).name+' '+q.toLocaleString('zh-CN')+' 股，到账 '+fmt(gain)+'（盈亏 '+pf(profit)+'）。','money');return true;
+}
+function openTrade(arg){
+  const [code,mode]=arg.split(':'),c=coByCode(code),p=state.prices[code],pos=state.portfolio[code];
+  const max=mode==='buy'?Math.floor(state.cash/(p*1.001)):(pos?pos.shares:0);
+  tradeCtx={code,mode,max};
+  showModal((mode==='buy'?'买入 ':'卖出 ')+c.name,c.code+' · '+c.sector,
+    `<div class="evtext"><span>现价 <b>¥${p.toFixed(2)}</b></span>　<span>现金 <b>${fmt(state.cash)}</b></span>　<span>持仓 <b>${pos?pos.shares.toLocaleString('zh-CN'):'0'} 股</b></span></div>
+     <label class="tiny muted">数量（股）</label><input class="input" id="tradeQty" type="number" min="1" max="${Math.max(1,max)}" value="${Math.max(1,Math.min(500,max))}">
+     <div class="qrow">${[['half','半仓'],['all','最大数量'],['fix','1000 股']].map(([a,n])=>`<button class="btn sm" data-act="qty" data-id="${a}">${n}</button>`).join('')}</div>
+     <div class="metric" style="margin-top:10px"><span>预计${mode==='buy'?'支出':'到账'}（含 0.1% 手续费）</span><b class="mono" id="tradeEst">—</b></div>
+     <div class="hint">最多可${mode==='buy'?'买':'卖'} ${max.toLocaleString('zh-CN')} 股。</div>`,
+    `<button class="btn" data-act="backMarket">返回行情</button><button class="btn primary" data-act="tradeConfirm">确认${mode==='buy'?'买入':'卖出'}</button>`);
+  updateEst();
+}
+function updateEst(){
+  const el=document.getElementById('tradeQty'),est=document.getElementById('tradeEst');if(!el||!est||!tradeCtx)return;
+  const q=Math.max(0,Math.floor(Number(el.value)||0)),p=state.prices[tradeCtx.code];
+  est.textContent=fmt(q*p*(tradeCtx.mode==='buy'?1.001:.999));
+}
+function confirmTrade(){
+  if(!tradeCtx)return;
+  const q=Math.floor(Number(document.getElementById('tradeQty').value)||0);
+  if(q<=0){toast('请输入有效数量','bad');return;}
+  const ok=tradeCtx.mode==='buy'?buyShares(tradeCtx.code,q):sellShares(tradeCtx.code,q);
+  if(ok){toast((tradeCtx.mode==='buy'?'已买入 ':'已卖出 ')+q.toLocaleString('zh-CN')+' 股','good');tradeCtx=null;save();render();showMarketOverlay();}
+}
+
+/* ================= 面试 ================= */
+function openInterview(jobId,special){
+  const job=special?SPECIAL_JOBS.find(j=>j.id===jobId):JOBS.find(j=>j.id===jobId);if(!job)return;
+  const qs=QUESTIONS.slice().sort(()=>Math.random()-.5).slice(0,3);
+  state.interview={jobId,job,special:!!special,qs,q:0,score:0};
+  save();render();renderInterview();
+}
+function renderInterview(){
+  const it=state.interview;if(!it)return;
+  const j=it.job,q=it.qs[it.q],nm=it.special?j.title:coById(j.c).name+' · '+j.title;
+  showModal(nm+' 面试',`第 ${it.q+1} / 3 题 · 当前得分 ${it.score}`,
+    `<div class="qnum">情景题 ${String(it.q+1).padStart(2,'0')}</div><div class="evtext">${esc(q.q)}</div>`+
+    q.o.map((o,i)=>`<button class="opt" data-act="answer" data-id="${i}"><b>${String.fromCharCode(65+i)}. ${esc(o)}</b></button>`).join(''),'');
+}
+function answer(i){
+  const it=state.interview;if(!it)return;
+  if(i===it.qs[it.q].a)it.score+=22;it.q++;
+  if(it.q<3){save();render();renderInterview();return;}
+  finishInterview();
+}
+function finishInterview(){
+  const it=state.interview,j=it.job;
+  const diff=it.special?72:j.diff;
+  const total=it.score+state.s.smarts*.28+state.s.fame*.12+state.edu.level*3+rnd(0,12);
+  const pass=total>=diff;
+  if(pass){
+    const c=it.special?null:coById(j.c);
+    state.job={c:c?c.c:null,title:j.title,salary:j.salary,level:1,start:state.age,special:it.special};
+    state.perf=35;state.career.years=0;bump('jobs');
+    addLog('面试通过！成为'+j.title+'，月薪 '+fmt(j.salary)+'。','good');
+  }else{setStat('happiness',-3);setStat('smarts',1);addLog('面试没过（'+total.toFixed(0)+' / '+diff+'），但攒了点经验。','bad');}
+  state.interview=null;
+  showModal(pass?'Offer 到手':'面试结果',j.title,
+    `<div class="rbox"><div class="tiny muted">综合评分</div><div class="big ${pass?'up':'down'}">${total.toFixed(0)} <span class="tiny muted">/ ${diff}</span></div>
+     <p class="tiny">${pass?'对方当场确认了入职意向，明年开始计薪。':'差了一点，提升智力、学历或名望再试。'}</p>
+     <div class="evtext" style="text-align:left;margin-top:10px">答题 ${it.score}/66，智力加成 ${(state.s.smarts*.28).toFixed(1)}，名望加成 ${(state.s.fame*.12).toFixed(1)}，学历加成 ${state.edu.level*3}。</div></div>`,
+    `<button class="btn primary" data-act="closeModal">知道了</button>`);
+  save();render();
+}
+
+/* ================= 创业 ================= */
+const NAME_A=['青','远','拾','北','光','简','未','知','一','星','川','木'];
+const NAME_B=['野','序','岚','渡','石','禾','舟','塔','原','潮','橘','格'];
+function foundStartup(t){
+  if(state.cash<t){toast('现金不足','bad');return;}
+  const ind=INDUSTRIES[state.draftIndustry],nm=pick(NAME_A)+pick(NAME_B)+pick(['科技','工作室','网络','实验室','集团','创意']);
+  state.cash-=t;
+  state.startup={name:nm,ind:ind.id,year:0,invested:t,cash:t,users:300+t/1000,rep:50,team:2+Math.round(t/200000),
+    revenue:0,cost:0,profitStreak:0,lossStreak:0,growth:0,fixed:0,valHist:[]};
+  state.startup.valHist.push(startupVal());setStat('fame',6);addRibbon('b12');
+  addLog('注册了「'+nm+'」，投入 '+short(t)+'，赛道 '+ind.name+'。','good');
+  toast('公司开张：'+nm,'good');save();render();showStartupOverlay();
+}
+function startupAct(a){
+  const s=state.startup;if(!s)return;
+  if(state.acts.startup===state.age){toast('今年已经做过经营决策','bad');return;}
+  let msg='';
+  if(a==='invest'){
+    if(state.cash<50000){toast('个人现金不足','bad');return;}
+    state.cash-=50000;s.cash+=50000;s.invested+=50000;msg='追加 5 万投资到账。';
+  }else if(a==='market'){
+    if(s.cash<20000){toast('公司现金不足','bad');return;}
+    s.cash-=20000;s.fixed+=20000;s.users*=rnd(1.2,1.5);s.rep=clamp(s.rep+5,5,100);msg='投放起效，用户涨了一波。';
+  }else if(a==='hire'){
+    if(s.cash<80000){toast('公司现金不足','bad');return;}
+    s.cash-=80000;s.team+=2;s.users*=1.1;msg='两名新同事入职，固定成本上升。';
+  }else if(a==='pivot'){
+    s.users*=.82;s.rep=60;s.growth+=.2;s.lossStreak=0;msg='换了方向，用户流失一些，增长曲线重新陡起来。';
+  }else if(a==='dividend'){
+    if(s.cash<50000){toast('可分配现金不足','bad');return;}
+    const d=Math.floor(s.cash*.5);s.cash-=d;state.cash+=d;state.totalEarned+=d;msg='股东分红 '+fmt(d)+' 转入个人账户。';
+  }else if(a==='exit'){
+    const v=Math.round(startupVal()*.65);state.cash+=v;state.totalEarned+=v;
+    setStat('fame',v>s.invested?12:3);setStat('smarts',6);addRibbon('b13');
+    addLog('以 '+short(v)+' 出售「'+s.name+'」，累计投入 '+short(s.invested)+'。','money');
+    state.startup=null;state.acts.startup=state.age;toast('公司已出售，到账 '+short(v),'good');save();render();showStartupOverlay();return;
+  }
+  state.acts.startup=state.age;addLog('【'+s.name+'】'+msg,'info');toast(msg);save();render();showStartupOverlay();
+}
+
+/* ================= 关系动作 ================= */
+function addFriend(nameOverride){
+  const g=pick(['男','女']),nm=makeName(g,{c:state.country==='中国'?'中国':'美国'});
+  const r=relObj({name:nameOverride||fullName(nm),type:'friend',gender:g,born:state.age-ri(-3,3),rel:ri(45,65),job:''});
+  state.rels.push(r);bump('friends');addLog('认识了新朋友 '+r.name+'。','life');return r;
+}
+function addChild(adopt){
+  const g=pick(['男','女']),nm=makeName(g,{c:state.country==='中国'?'中国':'美国'},state.last);
+  const r=relObj({name:fullName(nm),type:'child',gender:g,born:state.age,rel:ri(65,85),job:'',note:adopt?'领养':''});
+  state.rels.push(r);bump('children');addLog((adopt?'领养了':'迎来了')+'一个孩子：'+r.name+'。','good');addRibbon('b6');
+  setStat('happiness',12);return r;
+}
+function relAct(id,kind){
+  const r=state.rels.find(x=>x.id===id);if(!r)return;
+  if(kind==='chat'){r.rel=clamp(r.rel+6,0,100);setStat('happiness',3);toast('聊得挺开心');}
+  else if(kind==='time'){r.rel=clamp(r.rel+12,0,100);setStat('happiness',6);setStat('health',-2);toast('一起度过了不错的一天','good');}
+  else if(kind==='gift'){
+    if(state.cash<2000){toast('现金不足','bad');return;}
+    state.cash-=2000;r.rel=clamp(r.rel+18,0,100);setStat('happiness',4);toast('对方很喜欢这份礼物','good');
+  }else{r.rel=clamp(r.rel-12,0,100);setStat('happiness',-5);toast('气氛有点僵','bad');}
+  save();render();showRelOverlay(id);
+}
+
+/* ================= 活动执行 ================= */
+function canAct(kind){
+  if(state.acts[kind]===state.age){toast('今年这件事已经做过了，明年再来','bad');return false;}
+  state.acts[kind]=state.age;
+  return true;
+}
+/* 投机类动作每年最多 N 次，杜绝反复点击刷钱 */
+function gameGuard(key,max){
+  if(state.acts['gy_'+key]!==state.age){state.acts['gy_'+key]=state.age;state.acts['gc_'+key]=0;}
+  if((state.acts['gc_'+key]||0)>=max){toast('今年这类机会已经用完了，明年再来','bad');return false;}
+  state.acts['gc_'+key]=(state.acts['gc_'+key]||0)+1;
+  return true;
+}
+function runAct(g,id){
+  if(!state.alive||state.pendingEventId||state.interview||state.acquisition||state.court){toast('请先处理当前事件');return;}
+  const A=state.s;
+  const pay=n=>{if(!Number.isFinite(Number(n)))return;n=Number(n);state.cash-=n;state.totalSpent+=n;};
+  const earn=n=>{if(!Number.isFinite(Number(n)))return;n=Number(n);state.cash+=n;state.totalEarned+=n;};
+  switch(g+':'+id){
+   /* ---- 学校 ---- */
+   case 'school:study': if(!canAct('school'))return;setStat('smarts',ri(4,8));state.edu.gpa=clamp(state.edu.gpa+ri(5,10),0,100);setStat('happiness',-3);addLog('这一年泡在书里，成绩涨了不少。','life');toast('成绩提升','good');break;
+   case 'school:skip': if(!canAct('school'))return;setStat('happiness',9);setStat('smarts',-2);state.edu.gpa=clamp(state.edu.gpa-ri(5,10),0,100);addLog('逃了不少课，操场上倒是很开心。','life');toast('快乐 +9');break;
+   case 'school:club': if(!canAct('school'))return;setStat('happiness',8);setStat('smarts',2);if(chance(.5))addFriend();addLog('加入了社团，认识了几个人。','life');toast('社团生活不错','good');break;
+   case 'school:cheat': if(!canAct('school'))return;
+     if(chance(.3)){state.edu.gpa=clamp(state.edu.gpa-10,0,100);setStat('karma',-10);setStat('happiness',-8);parents().forEach(p=>p.rel=clamp(p.rel-10,0,100));addLog('作弊被抓，请了家长。','bad');toast('被老师逮到了','bad');}
+     else{state.edu.gpa=clamp(state.edu.gpa+18,0,100);setStat('karma',-4);addLog('作弊没被发现，成绩蹿了一截。','life');toast('成绩大涨');}break;
+   case 'school:bully': if(!canAct('school'))return;setStat('fame',4);setStat('karma',-9);setStat('happiness',3);addLog('在班里出了风头，也有人躲着你走。','life');toast('名望 +4');break;
+   case 'school:prom': if(!canAct('school'))return;pay(1500);setStat('happiness',16);if(chance(.4)){const r=addFriend();r.type='partner';r.rel=70;addLog('舞会上和 '+r.name+' 开始交往。','good');}addLog('参加了校园舞会，玩到很晚。','life');toast('那一晚很难忘','good');break;
+   case 'school:college': {
+     if(A.smarts<45||state.edu.gpa<45){toast('智力或成绩不够，大学没录取','bad');return;}
+     state.edu.university=true;state.edu.years=0;state.edu.level=3;
+     state.edu.major=pick(['计算机','经济','医学','法律','文学','设计','心理学','建筑']);
+     addLog('被大学录取，专业：'+state.edu.major+'。','good');toast('录取通知到了','good');break;}
+   case 'school:grad': pay(60000);setStat('smarts',12);setStat('fame',4);state.edu.level=Math.min(6,state.edu.level+1);
+     addLog('完成研究生学业，学历升至'+EDU[state.edu.level]+'。','good');toast('学位到手','good');break;
+   case 'school:dropout': state.edu.done=true;state.edu.level=Math.max(2,state.edu.level);setStat('happiness',8);setStat('smarts',-5);
+     addLog('你决定辍学，提前进入社会。','bad');toast('离开了校园');break;
+   /* ---- 职业 ---- */
+   case 'career:jobs': state.tab='career';render();toast('已切到职业页');break;
+   case 'career:special': state.tab='career';render();toast('拉到下方查看特殊职业');break;
+   case 'career:overtime': if(!canAct('career'))return;{const b=ri(8000,22000);earn(b);state.perf=clamp(state.perf+18,0,100);setStat('health',-9);setStat('happiness',-6);addLog('主动扛下项目，拿到奖金 '+fmt(b)+'。','money');toast('奖金 '+fmt(b),'good');}break;
+   case 'career:slack': if(!canAct('career'))return;setStat('happiness',8);setStat('health',4);state.perf=clamp(state.perf-10,0,100);addLog('这一年节奏放缓，人舒服了。','life');toast('回了点血');break;
+   case 'career:promote': if(!canAct('career'))return;
+     if(!state.job){toast('需要先有一份工作','bad');return;}
+     if(state.job.level>=4){toast('已到职级上限','bad');return;}
+     if(A.smarts<45+state.job.level*15||state.perf<60){toast('需要智力 '+(45+state.job.level*15)+' 与绩效 60','bad');return;}
+     if(chance(.75)){state.job.level++;state.job.salary=Math.round(state.job.salary*1.25);state.perf=25;setStat('fame',4);addLog('晋升 Lv.'+state.job.level+'，月薪涨到 '+fmt(state.job.salary)+'。','good');toast('晋升成功，涨薪 25%','good');}
+     else{state.perf=clamp(state.perf-10,0,100);addLog('晋升评审没过。','bad');toast('这次没过','bad');}break;
+   case 'career:parttime': if(!canAct('career'))return;{const b=ri(3000,9000);earn(b);setStat('health',-3);setStat('smarts',1);addLog('做了份兼职，赚到 '+fmt(b)+'。','money');toast('兼职收入 '+fmt(b));}break;
+   case 'career:military': state.career.military=4;setStat('health',18);setStat('smarts',3);setStat('fame',5);addLog('应征入伍，开始四年军旅。','good');toast('入伍','good');break;
+   case 'career:quit': confirmModal('确认辞职','辞职后明年起不再有薪水。确定吗？','quit');return;
+   case 'career:retire': if(!state.job||state.age<60){toast('需 60 岁且在职才能退休','bad');break;}
+     state.career.retired=true;state.flags.passiveIncome+=Math.round(state.job.salary*4);addLog('正式退休，开始领养老金。','good');toast('退休快乐','good');state.job=null;break;
+   /* ---- 身心 ---- */
+   case 'mind:gym': if(!canAct('mind'))return;pay(3000);setStat('health',10);setStat('looks',5);setStat('happiness',3);toast('身体状态变好','good');break;
+   case 'mind:library': if(!canAct('mind'))return;setStat('smarts',7);setStat('happiness',-2);toast('智力 +7','good');break;
+   case 'mind:meditate': if(!canAct('mind'))return;setStat('happiness',9);setStat('health',3);toast('心静了一些');break;
+   case 'mind:doctor': if(!canAct('mind'))return;pay(5000);setStat('health',20);toast('健康 +20','good');break;
+   case 'mind:therapy': if(!canAct('mind'))return;pay(6000);setStat('happiness',18);toast('快乐 +18','good');break;
+   case 'mind:plastic': if(!canAct('mind'))return;pay(30000);
+     if(chance(.15)){setStat('looks',-8);setStat('health',-10);addLog('整形手术不太成功。','bad');toast('手术出了点问题','bad');}
+     else{setStat('looks',20);setStat('happiness',8);addLog('整形很成功，镜子里像换了个人。','good');toast('外貌 +20','good');}break;
+   case 'mind:tattoo': if(!canAct('mind'))return;pay(1500);setStat('fame',3);setStat('happiness',5);parents().forEach(p=>p.rel=clamp(p.rel-4,0,100));toast('纹好了');break;
+   case 'mind:diet': if(!canAct('mind'))return;setStat('health',7);setStat('looks',6);setStat('happiness',-5);toast('轻了三斤');break;
+   case 'mind:playtoys': if(!canAct('mind'))return;setStat('happiness',7);setStat('smarts',2);
+     addLog('在地上玩了一下午玩具。','life');toast('玩得挺开心','good');break;
+   case 'mind:cry': if(!canAct('mind'))return;setStat('happiness',4);setStat('health',-1);
+     parents().forEach(p=>{if(p.alive)p.rel=clamp(p.rel-3,0,100);});
+     addLog('嚎啕大哭了一场，哭完就忘了为什么。','life');toast('哭完舒服多了');break;
+   case 'mind:vacation': showListModal('去度假','选一档行程',VACATIONS.map(v=>({id:v.id,n:v.name,d:'花 '+fmt(v.price)+' · 健康 +'+v.health+' · 快乐 +'+v.happy+(v.fame?' · 名望 +'+v.fame:''),tag:short(v.price),btn:'出发',ok:state.cash>=v.price})),'doVacation');return;
+   /* ---- 社交 ---- */
+   case 'social:friend': if(!canAct('social'))return;addFriend();setStat('happiness',6);toast('认识了新朋友','good');break;
+   case 'social:date': {
+     const list=friends().map(r=>({id:r.id,n:r.name,d:'朋友 · '+ageOf(r)+' 岁 · 关系 '+Math.round(r.rel),tag:'关系 '+Math.round(r.rel),btn:'约出来',ok:true}));
+     showListModal('约谁出去','从朋友里挑一个',list,'doDate');return;}
+   case 'social:propose': case 'social:proposeDirect': {
+     const p=partner();if(!p)return;
+     const ok=chance(clamp(.35+p.rel/250+(A.looks-50)/300,0,.95));
+     if(ok){p.type='spouse';p.rel=clamp(p.rel+10,0,100);state.flags.married=true;setStat('happiness',20);addRibbon('b5');addLog('和 '+p.name+' 结婚了。','good');toast('婚礼顺利，恭喜','good');}
+     else{p.rel=clamp(p.rel-15,0,100);setStat('happiness',-10);addLog('求婚被婉拒了。','bad');toast('对方还没准备好','bad');}break;}
+   case 'social:divorce': confirmModal('确认离婚','财产与关系都会受影响，确定要结束这段婚姻吗？','doDivorce');return;
+   case 'social:child': {
+     if(children().length>=6){toast('家里已经很热闹了','bad');return;}
+     if(chance(.75)){addChild(false);addRibbon('b17');}
+     else{setStat('happiness',-6);toast('这次没能怀上');}break;}
+   case 'social:adopt': pay(20000);addChild(true);setStat('karma',8);toast('欢迎新成员','good');break;
+   case 'social:visit': if(!canAct('social'))return;parents().forEach(p=>{if(p.alive)p.rel=clamp(p.rel+8,0,100);});children().forEach(c=>c.rel=clamp(c.rel+8,0,100));setStat('happiness',9);setStat('karma',3);toast('家人关系升温','good');break;
+   case 'social:gift': {
+     const list=state.rels.filter(r=>r.alive).map(r=>({id:r.id,n:r.name,d:relLabel(r.type)+' · 关系 '+Math.round(r.rel),tag:'花 ¥2,000',btn:'送礼',ok:true}));
+     showListModal('送谁礼物','每件 ¥2,000',list,'doGift');return;}
+   case 'social:pet': showListModal('养只宠物','它会陪你很多年',PETS.map(p=>({id:p.id,n:p.name,d:'花 '+fmt(p.price)+' · 快乐 +'+p.happy+' · 平均寿命 '+p.life+' 年',tag:short(p.price),btn:'带回家',ok:state.cash>=p.price})),'doPet');return;
+   case 'social:move': showListModal('搬到哪里','换个城市，也换个活法',CITIES.map((c,i)=>({id:i,n:c.n,d:c.c+' · 搬家费 ¥20,000',tag:c.c,btn:'搬过去',ok:state.cash>=20000})),'doMove');return;
+   case 'social:comingout': state.flags.comingOut=true;setStat('happiness',12);setStat('karma',3);
+     parents().forEach(p=>p.rel=clamp(p.rel+(chance(.7)?5:-15),0,100));addLog('向家人坦诚了自己的取向。','life');toast('说出来了');break;
+   case 'social:religion': state.flags.religion=pick(['佛教','基督教','伊斯兰教','道教','无神论者','人文主义']);setStat('happiness',7);setStat('karma',3);toast('加入了'+state.flags.religion);break;
+   case 'social:breakup': {const p=partner();if(!p)return;p.type='ex';p.rel=clamp(p.rel-30,0,100);setStat('happiness',-12);addLog('和 '+p.name+' 分手了。','bad');toast('结束了');}break;
+   case 'social:post': {
+     if(!canAct('social'))return;
+     if(chance(.12)){setStat('fame',-4);setStat('happiness',-8);addLog('一条动态被截图传遍网络，评论不太友好。','bad');toast('翻车了','bad');}
+     else{const f=ri(1,5)+Math.round(state.s.fame/25),nf=ri(50,900);setStat('fame',f);state.fans+=nf;setStat('happiness',3);
+       addLog('发了条动态，涨了 '+nf+' 粉丝。','good');toast('名望 +'+f,'good');}break;}
+   case 'social:stream': {
+     if(!canAct('social'))return;
+     if(state.cash<2000){toast('现金不足','bad');return;}
+     state.cash-=2000;const nf=ri(1000,12000);state.fans+=nf;setStat('fame',ri(3,8));setStat('happiness',5);
+     addLog('开了场直播，新增 '+nf.toLocaleString('zh-CN')+' 位粉丝。','good');toast('涨粉 '+nf.toLocaleString('zh-CN'),'good');break;}
+   case 'social:album': {
+     if(!canAct('social'))return;
+     if(state.s.fame<30||state.cash<50000){toast('需要名望 30 与 ¥50,000','bad');return;}
+     state.cash-=50000;
+     if(chance(clamp(.28+state.s.fame/500,0,.6))){
+       const inc=ri(60000,180000);state.cash+=inc;state.totalEarned+=inc;state.fans+=ri(20000,120000);
+       setStat('fame',15);setStat('happiness',12);addLog('作品大获成功，进账 '+short(inc)+'。','good');toast('爆了！','good');}
+     else{setStat('fame',-3);setStat('happiness',-8);addLog('作品反响平平，钱打了水漂。','bad');toast('没溅起水花','bad');}break;}
+   /* ---- 金钱 ---- */
+   case 'money:market': showMarketOverlay();return;
+   case 'money:startup': showStartupOverlay();return;
+   case 'money:house': showListModal('购买房产','房产每年升值，也产生维护费',HOUSES.map(h=>({id:h.id,n:h.name,d:'售价 '+fmt(h.price)+' · 年维护 '+fmt(h.maint)+' · 快乐 +'+h.happy,tag:short(h.price),btn:'买下',ok:state.cash>=h.price})),'doHouse');return;
+   case 'money:car': showListModal('购买车辆','车会折旧，但开着心情好',CARS.map(c=>({id:c.id,n:c.name,d:'售价 '+fmt(c.price)+' · 快乐 +'+c.happy+' · 名望 +'+c.fame,tag:short(c.price),btn:'提车',ok:state.cash>=c.price})),'doCar');return;
+   case 'money:lottery': {
+     if(!gameGuard('lottery',1))return;
+     pay(2);
+     if(chance(.0005)){const w=ri(50000,300000);earn(w);addLog('彩票中了 '+short(w)+'！','good');toast('中了大奖！','good');}
+     else if(chance(.02)){earn(100);toast('中了小奖 ¥100','good');}
+     else{toast('没中，明年再来');}break;}
+   case 'money:casino': {
+     showListModal('下注多少','输赢各半，赢则翻倍',[1000,5000,20000,100000].map(n=>({id:n,n:fmt(n),d:'50% 翻倍，50% 归零',tag:'50 / 50',btn:'押这一注',ok:state.cash>=n})),'doCasino');return;}
+   case 'money:crypto': {
+     showListModal('投入加密资产','每年结算一次波动，每年最多买 2 次',[5000,20000,100000].map(n=>({id:n,n:fmt(n),d:'年度波动 -60% ~ +55%',tag:'高风险',btn:'买入',ok:state.cash>=n})),'doCrypto');return;}
+   case 'money:bank': {
+     showListModal('存一笔定期','年息 3%，随时可取出',[10000,50000,200000].map(n=>({id:n,n:fmt(n),d:'从现金转入银行',tag:'年息 3%',btn:'存入',ok:state.cash>=n})),'doBank');return;}
+   case 'money:donate': {
+     showListModal('慈善捐赠','花钱换名望与品格',[1000,10000,100000].map(n=>({id:n,n:fmt(n),d:'名望与品格提升',tag:'捐出',btn:'捐赠',ok:state.cash>=n})),'doDonate');return;}
+   case 'money:ask': {
+     if(!canAct('money'))return;
+     const p=parents().find(x=>x.alive);const amount=[500,2000,10000,50000][state.familyWealth]*ri(1,3);
+     if(p&&p.rel>40&&chance(.7)){earn(amount);p.rel=clamp(p.rel-3,0,100);addLog('向父母要了 '+fmt(amount)+' 零花钱。','money');toast('拿到 '+fmt(amount),'good');}
+     else{setStat('happiness',-3);toast('被数落了一顿','bad');}break;}
+   case 'money:loan': {
+     if(!gameGuard('loan',1))return;
+     if(state.creditBan>0){toast('信用破产期间不能再贷款','bad');return;}
+     if(state.debt>100000){toast('累计贷款已达上限','bad');return;}
+     const amt=50000;earn(amt);state.debt+=amt*1.2;
+     addLog('申请了一笔 '+fmt(amt)+' 的贷款（含息共 '+fmt(amt*1.2)+'）。','money');toast('贷款到账');break;}
+  case 'money:will': showListModal('订立遗嘱','决定下一代能继承多少',[
+      {id:.5,n:'大部分捐给社会',d:'50% 留给继承人，其余捐赠 · 名望 +8',tag:'50%',btn:'这样安排',ok:true},
+      {id:.72,n:'常规分配',d:'72% 留给继承人',tag:'72%',btn:'这样安排',ok:true},
+      {id:.9,n:'尽量多留给家人',d:'90% 留给继承人，需律师费 ¥10,000',tag:'90%',btn:'这样安排',ok:state.cash>=10000}
+    ],'doWill');return;
+   /* ---- 犯罪 ---- */
+   case 'crime:pick': case 'crime:shop': case 'crime:hack': case 'crime:burglary': case 'crime:bankheist': {
+     if(!canAct('crime'))return;
+     const T={pick:{amt:ri(200,1500),p:.5,years:1,charge:'扒窃'},shop:{amt:ri(2000,8000),p:.6,years:2,charge:'商店行窃'},
+      hack:{amt:ri(15000,60000),p:.62,years:3,charge:'网络诈骗'},burglary:{amt:ri(30000,120000),p:.5,years:5,charge:'入室盗窃'},
+      bankheist:{amt:ri(300000,1200000),p:.35,years:12,charge:'抢劫银行'}}[id];
+     const p=clamp(T.p+(A.smarts-50)/300+(A.looks-50)/600-(state.career.criminal*.05),.1,.9);
+     if(chance(p)){earn(T.amt);setStat('karma',-10);setStat('happiness',6);addLog(T.charge+'得手，拿到 '+short(T.amt)+'。','money');toast('得手了 '+short(T.amt),'good');}
+     else{state.court={charge:T.charge,years:T.years};state.career.criminal++;setStat('happiness',-12);addLog(T.charge+'失手被捕，等待出庭。','bad');showCourt();}break;}
+   case 'crime:gang': state.career.gang=true;setStat('karma',-20);setStat('fame',8);addLog('加入了帮派，每年有分红，风险也高。','bad');toast('入伙了','bad');break;
+   case 'crime:escape': if(chance(.4)){state.career.prison=0;setStat('fame',10);setStat('karma',-8);addLog('越狱成功，从此东躲西藏。','bad');toast('逃出来了','good');}
+     else{state.career.prison+=2;setStat('health',-10);addLog('越狱失败，加刑两年。','bad');toast('被抓回来了','bad');}break;
+   case 'crime:behave': if(chance(.6)){state.career.prison=Math.max(0,state.career.prison-1);setStat('karma',4);toast('减刑一年','good');}
+     else{setStat('health',-4);toast('管教没点头');}break;
+   /* ---- 资产 ---- */
+   case 'assets:view': state.tab='assets';render();return;
+   case 'assets:sell': {
+     const items=state.houses.map((h,i)=>({id:'h'+i,n:h.name,d:'房产 · 现值 '+short(h.value),tag:short(h.value),btn:'出售',ok:true}))
+       .concat(state.cars.map((c,i)=>({id:'c'+i,n:c.name,d:'车辆 · 现值 '+short(c.value),tag:short(c.value),btn:'出售',ok:true})))
+       .concat(state.art.map((a,i)=>({id:'a'+i,n:a.name,d:'收藏 · 现值 '+short(a.value),tag:short(a.value),btn:'出售',ok:true})));
+     showListModal('出售资产','按当前估值变现',items,'doSell');return;}
+   case 'assets:art': {
+     showListModal('收藏艺术品','每年随名望小幅升值',[50000,300000,1500000].map(n=>({id:n,n:'艺术品 · '+short(n),d:'名望 +'+(n>=300000?12:6)+'，价值有波动',tag:short(n),btn:'收藏',ok:state.cash>=n})),'doArt');return;}
+
+   /* ---- 恋爱与家庭 ---- */
+   case 'love:date2': runAct('social','date');return;
+   case 'love:propose2': runAct('social','propose');return;
+   case 'love:divorce2': runAct('social','divorce');return;
+   case 'love:baby': runAct('social','child');return;
+   case 'love:adopt2': runAct('social','adopt');return;
+   case 'love:breakup2': runAct('social','breakup');return;
+   case 'love:gift2': runAct('social','gift');return;
+   case 'love:askmoney': runAct('money','ask');return;
+   case 'love:spendtime': {
+     if(!canAct('love'))return;
+     state.rels.filter(r=>r.alive&&r.type!=='ex').forEach(r=>r.rel=clamp(r.rel+9,0,100));
+     setStat('happiness',9);setStat('karma',2);addLog('陪家人待了一整天。','life');toast('关系升温','good');break;}
+   case 'love:familymeeting': {
+     if(!canAct('love'))return;
+     if(state.cash<8000){toast('现金不足','bad');return;}
+     state.cash-=8000;state.totalSpent+=8000;
+     state.rels.filter(r=>r.alive).forEach(r=>r.rel=clamp(r.rel+14,0,100));
+     setStat('happiness',14);addLog('办了场家庭聚会，一屋子人。','good');toast('热闹了一整天','good');break;}
+   case 'love:wedding': {
+     if(!canAct('love'))return;
+     const p=partner();if(!p){toast('需要先有恋人','bad');return;}
+     if(state.cash<30000){toast('办婚礼需要 ¥30,000','bad');return;}
+     state.cash-=30000;p.type='spouse';p.rel=clamp(p.rel+12,0,100);
+     state.flags.married=true;bump('marriages');addRibbon('b5');
+     setStat('happiness',22);addLog('和 '+p.name+' 办了婚礼，宾客满堂。','good');toast('新婚快乐','good');break;}
+   /* ---- 社交媒体与名望 ---- */
+   case 'media:post2': runAct('social','post');return;
+   case 'media:stream2': runAct('social','stream');return;
+   case 'media:album2': runAct('social','album');return;
+   case 'media:book': {
+     if(!canAct('media'))return;
+     if(state.s.smarts<60){toast('智力不够写书','bad');return;}
+     const inc=Math.round(ri(4000,18000)*(1+state.s.fame/150));
+     state.cash+=inc;state.totalEarned+=inc;bump('books');
+     setStat('fame',5);setStat('smarts',2);setStat('happiness',5);
+     addLog('出版了一本书，版税 '+fmt(inc)+'。','good');toast('新书上架','good');break;}
+   case 'media:tour': {
+     if(!canAct('media'))return;
+     if(state.cash<100000||state.s.fame<30){toast('需要名望 30 与 ¥100,000','bad');return;}
+     state.cash-=100000;bump('tours');
+     if(chance(clamp(.3+state.s.fame/500,0,.6))){
+       const inc=ri(120000,320000);state.cash+=inc;state.totalEarned+=inc;
+       setStat('fame',14);setStat('health',-8);setStat('happiness',10);
+       addLog('巡回演出圆满收官，进账 '+short(inc)+'。','good');toast('巡演成功','good');}
+     else{setStat('fame',-4);setStat('health',-6);
+       addLog('巡演上座率惨淡，亏了不少。','bad');toast('票房不佳','bad');}break;}
+   case 'media:interview2': {
+     if(!canAct('media'))return;
+     if(chance(.2)){setStat('fame',-6);setStat('happiness',-8);addLog('专访里说错了话，被剪成了标题。','bad');toast('说错话了','bad');}
+     else{setStat('fame',7);state.fans+=ri(2000,20000);setStat('happiness',3);
+       addLog('专访播出后，讨论度涨了一截。','good');toast('名望 +7','good');}break;}
+   case 'media:prank': {
+     if(!canAct('media'))return;
+     state.fans+=ri(3000,30000);setStat('fame',4);setStat('karma',-6);setStat('happiness',6);
+     addLog('拍了条恶搞视频，转发量不错。','life');toast('涨粉了','good');break;}
+   case 'media:troll': {
+     if(!canAct('media'))return;
+     setStat('fame',6);setStat('karma',-12);setStat('happiness',-5);state.fans+=ri(1000,12000);
+     addLog('在网上跟人吵了一整夜，热度是有了。','bad');toast('名望涨了，心情没涨','bad');break;}
+   case 'media:deleteacct': {
+     if(!canAct('media'))return;
+     state.fans=Math.floor(state.fans*.2);setStat('fame',-8);setStat('happiness',14);setStat('health',5);
+     addLog('注销了社交账号，世界安静了。','life');toast('清净了','good');break;}
+   /* ---- 休闲娱乐 ---- */
+   case 'leisure:movie': if(!canAct('leisure'))return;pay(200);setStat('happiness',6);toast('电影不错');break;
+   case 'leisure:concert': if(!canAct('leisure'))return;pay(1500);setStat('happiness',12);setStat('health',-2);toast('现场很燃','good');break;
+   case 'leisure:bar': {
+     if(!canAct('leisure'))return;pay(500);setStat('happiness',10);setStat('health',-5);
+     if(chance(.15)){setStat('karma',-3);addLog('在酒吧跟人起了争执。','bad');}toast('喝了两杯');break;}
+   case 'leisure:sport': if(!canAct('leisure'))return;pay(300);setStat('happiness',8);toast('看得很过瘾');break;
+   case 'leisure:vacation2': runAct('mind','vacation');return;
+   case 'leisure:cruise': {
+     if(!canAct('leisure'))return;pay(30000);setStat('happiness',24);setStat('health',8);bump('vacations');
+     addLog('坐邮轮出海玩了一趟。','good');toast('旅途愉快','good');break;}
+   case 'leisure:spacetrip': {
+     if(!canAct('leisure'))return;pay(2000000);setStat('happiness',30);setStat('fame',25);bump('vacations');
+     addLog('坐商业飞船绕了地球一圈，从舷窗看下去什么都很小。','good');toast('名望 +25','good');break;}
+   case 'leisure:horserace': showMiniGame('horse');return;
+   case 'leisure:roulette': showMiniGame('roulette');return;
+   case 'leisure:scratch': showMiniGame('scratch');return;
+   case 'leisure:quiz': showMiniGame('quiz');return;
+   /* ---- 信仰与公共生活 ---- */
+   case 'faith:pray': if(!canAct('faith'))return;setStat('happiness',7);setStat('karma',4);setStat('health',2);toast('心里踏实了些');break;
+   case 'faith:pilgrimage': {
+     if(!canAct('faith'))return;pay(20000);setStat('happiness',18);setStat('karma',10);setStat('health',-3);
+     bump('vacations');addLog('完成了一次朝圣。','good');toast('不虚此行','good');break;}
+   case 'faith:convert': {
+     if(!canAct('faith'))return;state.flags.religion=pick(RELIGIONS);
+     setStat('happiness',6);setStat('karma',3);addLog('改信了'+state.flags.religion+'。','life');toast('信仰：'+state.flags.religion);break;}
+   case 'faith:volunteer': {
+     if(!canAct('faith'))return;setStat('karma',9);setStat('fame',3);setStat('happiness',7);setStat('health',-2);
+     addLog('做了一年志愿服务。','good');toast('谢谢你的时间','good');break;}
+   case 'faith:vote': if(!canAct('faith'))return;setStat('karma',3);addLog('去投了票。','life');toast('票投出去了');break;
+   case 'faith:debate': {
+     if(!canAct('faith'))return;setStat('smarts',5);setStat('fame',chance(.5)?5:-4);setStat('happiness',-2);
+     addLog('参加了一场公开辩论。','life');toast('辩论结束');break;}
+   case 'faith:runforoffice': {
+     if(!canAct('faith'))return;
+     if(state.s.fame<60||state.age<35||state.career.criminal>0){toast('条件不够：35 岁 / 名望 60 / 无犯罪记录','bad');return;}
+     if(chance(clamp(.3+state.s.fame/300,0,.75))){
+       state.job={c:null,title:'市长',salary:88000,level:3,start:state.age,special:true};
+       setStat('fame',18);bump('jobs');addLog('当选市长，搬进了市政厅。','good');toast('当选了！','good');}
+     else{setStat('fame',-5);setStat('happiness',-6);addLog('竞选失败，票数差了一截。','bad');toast('落选了','bad');}break;}
+   default: toast('这个动作还没开放');return;
+  }
+  save();render();
+}
+
+/* ================= 选择型弹层动作 ================= */
+function doVacation(id){const v=VACATIONS.find(x=>x.id===id);if(!v||state.cash<v.price)return;
+  state.cash-=v.price;state.totalSpent+=v.price;setStat('health',v.health);setStat('happiness',v.happy);
+  bump('vacations');if(v.fame){setStat('fame',v.fame);state.flags.travel=true;addRibbon('b18');}
+  addLog('去了'+v.name+'，花 '+fmt(v.price)+'。','good');closeModal();toast('旅途愉快','good');save();render();}
+function doDate(id){const r=state.rels.find(x=>x.id===id);if(!r)return;
+  if(state.cash<800){toast('连约会的钱都不够了','bad');return;}
+  state.cash-=800;r.rel=clamp(r.rel+ri(8,18),0,100);setStat('happiness',10);
+  const ok=chance(clamp(.3+r.rel/300+(state.s.looks-50)/300,0,.9));
+  if(ok){r.type='partner';addLog('和 '+r.name+' 开始交往。','good');toast('在一起了','good');}
+  else{addLog('和 '+r.name+' 约会了一次，气氛不错。','life');toast('约会顺利');}
+  closeModal();save();render();}
+function doGift(id){relAct(id,'gift');}
+function doPet(id){const p=PETS.find(x=>x.id===id);if(!p||state.cash<p.price)return;
+  state.cash-=p.price;state.pets.push({name:p.name,alive:true,born:state.age,life:p.life,value:p.price});bump('pets');
+  setStat('happiness',p.happy);addLog('带回了'+p.name+'。','good');closeModal();toast('新成员加入','good');save();render();}
+function doMove(i){const c=CITIES[i];if(!c||state.cash<20000)return;
+  state.cash-=20000;state.city=c.n;state.country=c.c;setStat('happiness',8);setStat('fame',2);
+  addLog('搬到了 '+c.n+'，'+c.c+'。','life');closeModal();toast('搬家完成','good');save();render();}
+function doHouse(id){const h=HOUSES.find(x=>x.id===id);if(!h||state.cash<h.price)return;
+  if(!gameGuard('house',1))return;
+  state.cash-=h.price;state.totalSpent+=h.price;state.houses.push({name:h.name,value:h.price,base:h.price,up:h.up,maint:h.maint,year:state.age});bump('houses');
+  setStat('happiness',h.happy);setStat('fame',h.fame);addRibbon('b7');addLog('买下了'+h.name+'，花费 '+fmt(h.price)+'。','good');closeModal();toast('有房了','good');save();render();}
+function doCar(id){const c=CARS.find(x=>x.id===id);if(!c||state.cash<c.price)return;
+  if(!gameGuard('car',1))return;
+  state.cash-=c.price;state.totalSpent+=c.price;state.cars.push({name:c.name,value:c.price,dep:c.dep,year:state.age});bump('cars');
+  setStat('happiness',c.happy);setStat('fame',c.fame);addLog('提了一辆'+c.name+'。','good');closeModal();toast('提车','good');save();render();}
+function doCasino(n){n=Number(n);if(state.cash<n)return;
+  if(!gameGuard('casino',3))return;state.cash-=n;
+  if(chance(.5)){state.cash+=n*2;state.totalEarned+=n;addLog('赌场赢了一笔 '+fmt(n)+'。','money');toast('赢了 '+fmt(n),'good');}
+  else{addLog('赌场输掉了 '+fmt(n)+'。','bad');toast('手气不佳','bad');}closeModal();save();render();}
+function doCrypto(n){n=Number(n);if(state.cash<n)return;
+  if(!gameGuard('crypto',2))return;state.cash-=n;state.crypto+=n;
+  addLog('买入 '+fmt(n)+' 加密资产。','money');closeModal();toast('已建仓');save();render();}
+function doBank(n){n=Number(n);if(state.cash<n)return;state.cash-=n;state.bank+=n;closeModal();toast('已存入');save();render();}
+function doDonate(n){n=Number(n);if(state.cash<n)return;state.cash-=n;state.totalSpent+=n;
+  setStat('fame',n>=100000?15:n>=10000?7:2);setStat('karma',8);setStat('happiness',5);
+  addLog('捐出 '+fmt(n)+' 做慈善。','good');closeModal();toast('谢谢你的善意','good');save();render();}
+function doSell(k){const t=k[0],i=Number(k.slice(1));
+  let v=0,nm='';
+  if(t==='h'){const x=state.houses.splice(i,1)[0];v=x.value;nm=x.name;}
+  else if(t==='c'){const x=state.cars.splice(i,1)[0];v=x.value;nm=x.name;}
+  else{const x=state.art.splice(i,1)[0];v=x.value;nm=x.name;}
+  state.cash+=v;state.totalEarned+=v;addLog('出售'+nm+'，到账 '+fmt(v)+'。','money');closeModal();toast('到账 '+short(v),'good');save();render();}
+function doArt(n){n=Number(n);if(state.cash<n)return;
+  if(!gameGuard('art',2))return;state.cash-=n;
+  state.art.push({name:'藏品 '+short(n),value:n,year:state.age});setStat('fame',n>=300000?12:6);
+  addLog('收藏了一件艺术品。','good');closeModal();toast('入库','good');save();render();}
+function doWill(v){v=Number(v);if(!Number.isFinite(v))return;
+  state.will=clamp(v,.3,.95);
+  if(v>=.9&&state.cash>=10000){state.cash-=10000;state.totalSpent+=10000;}
+  else if(v<=.5){setStat('fame',8);setStat('karma',6);}
+  addLog('订立了遗嘱：遗产的 '+Math.round(state.will*100)+'% 留给下一代。','life');
+  closeModal();toast('遗嘱已存档','good');save();render();}
+function doDivorce(){const p=spouse();if(!p)return;
+  const cost=Math.round(Math.max(0,netWorth())*.15);state.cash-=cost;p.type='ex';p.rel=clamp(p.rel-40,0,100);
+  state.flags.married=false;setStat('happiness',-18);addLog('和 '+p.name+' 离婚，分割财产 '+short(cost)+'。','bad');
+  closeModal();toast('手续办完了','bad');save();render();}
+
+/* ================= 年度结算 ================= */
+function updateMarket(){
+  state.sentiment=clamp(state.sentiment*.6+rnd(-.5,.5),-1,1);
+  let shock=rnd(-.08,.08)+state.sentiment*.05;
+  const mn=pick(MARKET_NEWS);shock+=mn.d;
+  state.news.unshift({t:mn.t,d:mn.d,a:state.age});
+  const impacts={};
+  for(let k=0;k<ri(1,2);k++){
+    const tpl=pick(NEWS),co=pick(COMPANIES),d=tpl.d===0?rnd(-.12,.12):tpl.d*rnd(.7,1.3);
+    impacts[co.sector]=(impacts[co.sector]||0)+d;shock+=d*.2;
+    state.news.unshift({t:tpl.t.replace('{s}',co.sector),d:d,a:state.age});
+  }
+  COMPANIES.forEach(c=>{
+    let ch=c.growth+c.beta*shock+rnd(-.12,.12)*c.beta+(impacts[c.sector]||0);
+    if(chance(.03)){ch+=rnd(-.45,.4);state.news.unshift({t:c.name+(ch>0?'突发重大利好':'曝出重大利空'),d:ch,a:state.age});}
+    ch=clamp(ch,-.55,.55);
+    const p=Math.max(1,+(state.prices[c.code]*(1+ch)).toFixed(2));
+    state.prices[c.code]=p;const h=state.hist[c.code];h.push(p);if(h.length>80)h.shift();
+  });
+  let idx=state.mktHist[state.mktHist.length-1]*(1+shock);
+  state.mktHist.push(+Math.max(20,idx).toFixed(2));if(state.mktHist.length>80)state.mktHist.shift();
+  state.news=state.news.slice(0,20);
+  if(shock>.12)addLog('这一年大盘大涨。','money');
+  if(shock<-.12)addLog('这一年市场普跌。','money');
+}
+function updateStartup(){
+  const s=state.startup;if(!s)return;
+  const i=INDUSTRIES.find(x=>x.id===s.ind);s.year++;
+  const sat=clamp(1-s.users/60000,.12,1);
+  const g=clamp((i.growth+s.growth+(s.rep-50)/400+rnd(-.18,.22)-i.risk*.4)*sat,-.35,.9);
+  s.users=Math.max(20,Math.round(s.users*(1+g)));
+  s.revenue=Math.round(s.users*i.arpu*12*rnd(.6,1.08)*(s.rep/60));
+  s.cost=s.team*78000+120000+s.fixed;
+  const profit=s.revenue-s.cost;s.cash+=profit;
+  s.rep=clamp(s.rep+rnd(-6,6)+(profit>0?2:-2),5,100);
+  s.growth=clamp(s.growth*.6,0,.4);s.fixed=Math.max(0,s.fixed*.4);
+  s.profitStreak=profit>0?s.profitStreak+1:0;s.lossStreak=profit<0?s.lossStreak+1:0;
+  s.valHist.push(startupVal());if(s.valHist.length>80)s.valHist.shift();
+  if(profit>0)addLog(s.name+' 年度净利 '+fmt(profit)+'。','good');
+  if(s.cash<0&&s.lossStreak>=2){
+    addLog(s.name+' 资金链断裂，公司关门，累计投入 '+short(s.invested)+' 归零。','bad');
+    setStat('fame',-4);setStat('smarts',8);setStat('happiness',-12);state.startup=null;toast('创业失败','bad');return;
+  }
+  if(s.year>=4&&startupVal()>s.invested*4&&chance(.12)&&!state.acquisition){
+    state.acquisition={offer:Math.round(startupVal()*rnd(.8,1.25))};
+    addLog('有投资人出价 '+short(state.acquisition.offer)+' 收购 '+s.name+'。','money');
+  }
+}
+function updateRelations(){
+  state.rels.forEach(r=>{
+    if(!r.alive)return;
+    const a=ageOf(r);
+    if(r.type==='father'||r.type==='mother'){
+      const risk=a>60?clamp((a-55)/600,.0,.22):a>45?.004:.001;
+      if(chance(risk)){
+        r.alive=false;const inherit=Math.round([2000,10000,50000,200000,800000,3000000][state.familyWealth]*rnd(.6,1.4));
+        state.cash+=inherit;state.totalEarned+=inherit;setStat('happiness',-22);
+        addLog(r.name+' 去世了，留下遗产 '+short(inherit)+'。','bad');
+      }
+    }else if(r.type==='child'&&a<18){r.rel=clamp(r.rel+rnd(-3,3),0,100);}
+    else if(r.type==='spouse'||r.type==='partner'){r.rel=clamp(r.rel-rnd(0,3),0,100);}
+    else if(r.type==='friend'){r.rel=clamp(r.rel-rnd(0,4),0,100);}
+    if(r.type==='spouse'&&a>40&&chance(.002)){r.alive=false;state.flags.married=false;addLog(r.name+' 因意外离世。','bad');setStat('happiness',-30);}
+  });
+  state.pets.forEach(p=>{if(!p.alive)return;const a=ageOf(p);
+    if(a>p.life||chance(a>p.life*.7?.12:.01)){p.alive=false;setStat('happiness',-8);addLog(p.name+' 走了，家里安静了不少。','bad');}});
+  if(state.flags.pregnant){state.flags.pregnant=false;addChild(false);}
+}
+function updateAssets(){
+  state.houses.forEach(h=>{h.value=Math.max(Math.round(h.base*.4),Math.round(h.value*(1+rnd(-.045,.085))));});
+  state.cars.forEach(c=>{c.value=Math.max(c.value*.1,Math.round(c.value*(1-c.dep)));});
+  state.art.forEach(a=>{a.value=Math.round(a.value*(1+rnd(-.12,.12)));});
+  if(state.crypto>0){const m=rnd(.4,1.55);state.crypto=Math.round(state.crypto*m);
+    addLog('加密资产这一年'+(m>1?'涨到':'跌到')+' '+short(state.crypto)+'。',m>1?'good':'bad');}
+  if(state.bank>0){const it=Math.round(state.bank*.03);state.bank+=it;state.totalEarned+=it;}
+  if(state.career.gang){const d=ri(20000,90000);state.cash+=d;state.totalEarned+=d;
+    setStat('karma',-6);addLog('帮派分红到账 '+fmt(d)+'。','money');
+    if(chance(.08)){state.court={charge:'帮派相关指控',years:ri(3,8)};state.career.criminal++;}}
+}
+function deathChance(){
+  const a=state.age,h=state.s.health;
+  let p=a<1?.004:a<5?.002:a<40?.004:a<60?.012:a<70?.035:a<80?.08:.18;
+  if(h<40)p+=.035;if(h<20)p+=.09;if(h<10)p+=.16;
+  if(state.career.prison>0)p+=.01;
+  return clamp(p,0,.7);
+}
+function die(cause){
+  state.alive=false;state.deathCause=cause;
+  state.lineage.push({gen:state.gen,name:state.name,age:state.age,net:Math.round(netWorth()),cause:cause});
+  addLog('人生落幕：'+cause,'bad');save();render();showObituary();
+}
+function nextGen(id){
+  const nw=Math.max(0,netWorth()),will=state.will||.72,estate=Math.round(nw*will);
+  const heir=id!=='new'?state.rels.find(r=>r.id===id):null;
+  const keep={prices:state.prices,hist:state.hist,portfolio:state.portfolio,sentiment:state.sentiment,
+    mktHist:state.mktHist,news:state.news,ribbons:state.ribbons,lineage:state.lineage,houses:state.houses,cars:state.cars,art:state.art};
+  const gen=state.gen+1;
+  const city=CITIES.find(c=>c.n===state.city)||CITIES[0];
+  const gender=heir?heir.gender:pick(['男','女']);
+  state=Object.assign(newState({gen:gen,cash:estate,city:city,gender:gender,surname:state.last,
+    familyWealth:clamp(Math.floor(Math.log10(Math.max(10000,nw))-3),0,5),ribbons:keep.ribbons,lineage:keep.lineage}),keep);
+  state.rels[0].note='上一代：'+keep.lineage[keep.lineage.length-1].name;
+  state.estate=estate;
+  addLog('第 '+gen+' 代开始。继承了上一代约 '+short(estate)+' 的遗产。','life');
+  addRibbon('b15');closeModal();save();render();
+  window.scrollTo({top:0});toast('新的一代，从 0 岁开始','good');
+}
+function rollEvent(){
+  const tr=state.traits||[];
+  if(!chance(tr.includes('t6')?.9:.7))return null;
+  const st=state.career.prison>0?'prison':stage();
+  let pool=EVENTS.filter(e=>{
+    if(e.id==='e99'||e.id===state.lastEventId)return false;
+    if(e.stage!=='any'&&e.stage!==st)return false;
+    return condOk(e.cond);
+  });
+  if(!pool.length)pool=EVENTS.filter(e=>e.id!=='e99'&&e.id!==state.lastEventId&&e.stage==='any');
+  if(!pool.length)return null;
+  return pick(pool);
+}
+function condOk(c){
+  if(!c)return true;
+  if(c.hasJob&&!state.job)return false;
+  if(c.noJob&&state.job)return false;
+  if(c.hasStock&&portfolioCount()===0)return false;
+  if(c.hasStartup&&!state.startup)return false;
+  if(c.hasSpouse&&!spouse())return false;
+  if(c.hasChild&&children().length===0)return false;
+  if(c.minCash!==undefined&&state.cash<c.minCash)return false;
+  if(c.minSmarts!==undefined&&state.s.smarts<c.minSmarts)return false;
+  if(c.minFame!==undefined&&state.s.fame<c.minFame)return false;
+  if(c.maxHealth!==undefined&&state.s.health>c.maxHealth)return false;
+  return true;
+}
+function nextYear(){
+  if(!state.alive||state.pendingEventId||state.interview||state.acquisition||state.court)return;
+  state.age++;
+  if(state.creditBan>0)state.creditBan--;
+  /* 学业 */
+  if(state.age===6&&state.edu.level<1){state.edu.level=1;addLog('背上书包，进了小学。','life');}
+  if(state.age===12&&state.edu.level<2){state.edu.level=2;addLog('升入初中，课表变厚了。','life');}
+  if(state.age===15&&state.edu.level<3){state.edu.level=3;addLog('开始读高中。','life');}
+  if(state.edu.university){
+    state.edu.years++;state.edu.debt+=20000;
+    setStat('smarts',5);
+    if(state.edu.years>=4){state.edu.university=false;state.edu.done=true;state.edu.level=4;
+      addLog('大学毕业了，拿到了'+state.edu.major+'学位，学贷累计 '+short(state.edu.debt)+'。','good');toast('毕业快乐','good');}
+  }
+  if(state.age===18&&!state.edu.university&&!state.edu.done){
+    state.edu.done=true;state.pendingEventId='e99';state.lastEventId='e99';save();render();showEventModal();return;
+  }
+  if(state.career.military>0){state.career.military--;setStat('health',4);setStat('karma',2);
+    if(state.career.military===0)addLog('服役期满，光荣退役。','good');}
+  if(state.career.prison>0){
+    state.career.prison--;setStat('happiness',-6);setStat('health',-4);
+    if(state.career.prison===0)addLog('刑满释放，重新开始。','good');
+  }
+  /* 收入与支出 */
+  let income=0,expense=yearlyExpense();
+  if(state.job&&state.career.prison===0&&!state.career.retired){
+    income+=state.job.salary*12;state.career.years++;state.perf=clamp(state.perf+ri(3,8),0,100);
+    if(state.job.special){setStat('fame',ri(2,7));income+=Math.round(state.s.fame*400);}
+  }
+  income+=state.flags.passiveIncome;
+  let div=0;
+  for(const k in state.portfolio){const q=state.portfolio[k];if(q.shares>0)div+=q.shares*state.prices[k]*coByCode(k).div;}
+  if(div>0){income+=Math.round(div);addLog('股息到账 '+fmt(div)+'。','money');}
+  if(state.edu.debt>0){const pay=Math.min(state.edu.debt,24000);state.edu.debt-=pay;expense+=pay;}
+  if(state.debt>0){const pay2=Math.min(state.debt,30000);state.debt-=pay2;expense+=pay2;}
+  if(state.s.health<35)expense+=ri(8000,30000);
+  state.cash+=income-expense;state.totalEarned+=income;state.totalSpent+=expense;
+  if(state.cash<0)state.cash-=Math.abs(state.cash)*.08;
+  /* 属性自然变化 */
+  const tr=state.traits||[];
+  setStat('health',-rnd(.2,1.2)-(state.age>55?1.5:0)-(state.career.prison>0?2:0)-(tr.includes('t2')?.8:0));
+  setStat('happiness',-rnd(.3,1.2)*(tr.includes('t7')?.5:1)+(state.flags.married?1.2:0)+(petsAlive().length?.8:0));
+  setStat('smarts',(state.age<22?rnd(.5,2):0)+(tr.includes('t1')?1:0));
+  if(tr.includes('t5'))state.rels.forEach(r=>{if(r.alive)r.rel=clamp(r.rel+1,0,100);});
+  setStat('fame',state.job&&state.job.special?rnd(0,3):-rnd(0,1.5));
+  updateMarket();updateStartup();updateRelations();updateAssets();
+  /* 死亡 */
+  if(chance(deathChance())){die(rollDeathCause());return;}
+  if(state.s.health<10&&chance(.08)){die(rollDeathCause());return;}
+  /* 事件 */
+  const q=[];
+  const e1=rollEvent();if(e1)q.push(e1.id);
+  const e2=rollEvent();if(e2&&e2.id!==(e1&&e1.id))q.push(e2.id);
+  if(q.length){
+    state.lastEventId=q[q.length-1];
+    state.pendingEventId=q.shift();state.pendingQueue=q;
+    save();render();showEventModal();return;
+  }
+  finishYear();
+}
+function finishYear(){
+  const nw=netWorth();
+  if(!state.stats)state.stats=defaultStats();
+  state.stats.maxNet=Math.max(state.stats.maxNet||0,Math.round(nw));
+  state.stats.maxFame=Math.max(state.stats.maxFame||0,Math.round(state.s.fame));
+  state.stats.events=(state.stats.events||0)+1;
+  if(state.s.fame>=60&&chance(.1))addLog('【头条】'+state.name+'的名字又出现在了新闻里。','life');state.netHist.push(Math.round(nw));if(state.netHist.length>90)state.netHist.shift();
+  [100000,1000000,10000000].forEach((m,i)=>{
+    if(nw>=m&&!state.milestones.includes(i)){state.milestones.push(i);addLog('净资产突破 '+short(m)+'。','good');toast('里程碑：'+short(m),'good');}
+  });
+  if(state.cash<-80000&&state.acts.reorg!==state.age){
+    state.acts.reorg=state.age;
+    for(const k in state.portfolio){
+      const q=state.portfolio[k];
+      if(q.shares>0){state.cash+=q.shares*state.prices[k]*.999;state.stockProfit+=q.shares*(state.prices[k]-q.cost);}
+      delete state.portfolio[k];
+    }
+    while(state.cash<0&&state.houses.length){
+      const h=state.houses.shift();state.cash+=h.value;addLog('为了还债卖掉了'+h.name+'。','bad');
+    }
+    if(state.crypto>0){state.cash+=state.crypto;state.crypto=0;addLog('变卖了全部加密资产抵债。','bad');}
+    if(state.bank>0){state.cash+=state.bank;state.bank=0;addLog('取出全部存款抵债。','bad');}
+    while(state.cash<0&&state.art.length){const a=state.art.shift();state.cash+=a.value;}
+    if(state.cash<0){
+      state.cash=0;state.creditBan=6;
+      setStat('happiness',-12);setStat('fame',-6);setStat('karma',-4);
+      addLog('资不抵债，法院裁定债务重组：剩余债务继续分期偿还，6 年内不得再贷款。','bad');
+    }else addLog('变卖资产后勉强填上了窟窿。','bad');
+  }
+  if(!state.goal.done){
+    const g=GOALS.find(x=>x.id===state.goal.id)||GOALS[0];
+    if(goalDone(g,state)){
+      state.goal.done=true;setStat('happiness',15);
+      addLog('完成人生目标「'+g.n+'」！','good');toast('人生目标达成：'+g.n,'good');
+    }
+  }
+  checkRibbons();save();render();
+}
+
+/* ================= 事件处理 ================= */
+function showEventModal(){
+  const ev=EVENTS.find(e=>e.id===state.pendingEventId);
+  if(!ev){state.pendingEventId=null;save();render();return;}
+  showModal(ev.title,'AGE '+state.age+' · 做一个选择',
+    `<div class="evtext">${esc(ev.desc)}</div>`+
+    ev.options.map((o,i)=>`<button class="opt" data-act="eventOpt" data-id="${i}"><b>${esc(o.n)}</b><small>${esc(o.h||'')}</small></button>`).join(''),'');
+}
+function applyEffect(e){
+  if(!e)return false;
+  ['health','happiness','smarts','looks','fame','karma'].forEach(k=>{if(e[k])setStat(k,e[k]);});
+  if(e.cash)state.cash+=e.cash;
+  if(e.cashRange)state.cash+=ri(e.cashRange[0],e.cashRange[1]);
+  if(e.gpa)state.edu.gpa=clamp(state.edu.gpa+e.gpa,0,100);
+  if(e.perf)state.perf=clamp(state.perf+e.perf,0,100);
+  if(e.relParents)parents().forEach(p=>{if(p.alive)p.rel=clamp(p.rel+e.relParents,0,100);});
+  if(e.relSpouse){const p=spouse()||partner();if(p)p.rel=clamp(p.rel+e.relSpouse,0,100);}
+  if(e.relChildren)children().forEach(c=>c.rel=clamp(c.rel+e.relChildren,0,100));
+  if(e.rentMul)state.flags.rentMul=e.rentMul;
+  if(e.passiveIncome)state.flags.passiveIncome+=e.passiveIncome;
+  if(e.salaryMul&&state.job)state.job.salary=Math.round(state.job.salary*e.salaryMul);
+  if(e.salaryGamble&&state.job){
+    const cost=state.job.salary*e.salaryGamble;if(state.cash>=cost){state.cash-=cost;if(chance(.45))state.cash+=cost*rnd(2.6,3.6);}
+  }
+  if(e.portfolioSwing){for(const k in state.portfolio)state.prices[k]=Math.max(1,+(state.prices[k]*(1+rnd(-e.portfolioSwing,e.portfolioSwing))).toFixed(2));}
+  if(e.sellHalf){for(const k in state.portfolio){const q=state.portfolio[k],n=Math.floor(q.shares/2);if(n>0){state.cash+=n*state.prices[k]*.999;state.stockProfit+=n*(state.prices[k]-q.cost);q.shares-=n;if(q.shares<=0)delete state.portfolio[k];}}state.trades++;}
+  if(e.buyDip){const k=Object.keys(state.portfolio)[0]||COMPANIES[0].code,p=state.prices[k],q=Math.floor(Math.max(0,Math.min(state.cash*.5,50000))/p);if(q>0)buyShares(k,q);}
+  if(e.invest){const k=Object.keys(state.portfolio)[0]||COMPANIES[0].code,p=state.prices[k],q=Math.floor(Math.max(0,Math.min(e.invest,state.cash))/p);if(q>0)buyShares(k,q);}
+  if(e.startupCash&&state.startup)state.startup.cash+=e.startupCash;
+  if(e.startupRep&&state.startup)state.startup.rep=clamp(state.startup.rep+e.startupRep,5,100);
+  if(e.startupGrowth&&state.startup)state.startup.growth+=e.startupGrowth;
+  if(e.startupVal&&state.startup)state.startup.growth+=.12;
+  if(e.special){
+    const sp=e.special;
+    if(sp==='friend')addFriend();
+    else if(sp==='lover'){const r=addFriend();r.type='partner';r.rel=70;}
+    else if(sp==='college'){
+      if(state.s.smarts>=45&&state.edu.gpa>=40){state.edu.university=true;state.edu.years=0;state.edu.level=3;
+        state.edu.major=pick(['计算机','经济','医学','法律','文学','设计','心理学','建筑']);}
+      else{setStat('happiness',-10);addLog('大学申请被拒了。','bad');}}
+    else if(sp==='work'){setStat('smarts',2);addLog('你决定直接进入职场。','life');}
+    else if(sp==='military'){state.career.military=4;setStat('health',15);addLog('应征入伍。','good');}
+    else if(sp==='gapyear'){setStat('happiness',10);}
+    else if(sp==='reduce'&&state.career.prison>0&&chance(.6)){state.career.prison=Math.max(0,state.career.prison-1);}
+    else if(sp==='fans')state.fans+=ri(5000,50000);
+    else if(sp==='pregnancy'){if(spouse())state.flags.pregnant=true;else setStat('happiness',-4);}
+  }
+  if(e.gamble){const win=chance(e.gamble[0]);if(win&&e.gamble[1]>0)state.cash+=e.gamble[1];return win;}
+  return false;
+}
+function chooseEvent(i){
+  const ev=EVENTS.find(e=>e.id===state.pendingEventId);if(!ev)return;
+  const o=ev.options[i];if(!o)return;
+  const win=applyEffect(o.e);
+  if(win&&o.onWin)applyEffect(o.onWin);
+  if(win===false&&o.onLose)applyEffect(o.onLose);
+  let text=o.g?(win?o.g.w:o.g.l):(o.r||'你做出了选择。');
+  if(ev.id==='e99'&&o.e&&o.e.special==='college'&&!state.edu.university)text='申请材料被退了回来，你决定先去社会上闯一闯。';
+  if(win===false&&o.loseJob&&state.job){state.job=null;text+=' 你失去了工作。';}
+  addLog('【'+ev.title+'】'+text,(o.e&&(o.e.cash<0||o.e.health<0||o.e.karma<0))?'bad':'info');
+  toast(text);state.pendingEventId=null;
+  if(state.pendingQueue&&state.pendingQueue.length){
+    state.pendingEventId=state.pendingQueue.shift();save();render();showEventModal();return;
+  }
+  closeModal();finishYear();
+}
+function resolveAcq(yes){
+  const a=state.acquisition,s=state.startup;if(!a||!s)return;
+  if(yes){state.cash+=a.offer;state.totalEarned+=a.offer;setStat('fame',22);setStat('happiness',12);setStat('smarts',5);
+    addRibbon('b13');addLog(s.name+' 被以 '+short(a.offer)+' 收购，完成退出。','good');toast('到账 '+short(a.offer),'good');state.startup=null;}
+  else{s.growth+=.2;s.rep=clamp(s.rep+6,5,100);addLog('拒绝了收购，继续经营 '+s.name+'。','info');toast('继续自己干');}
+  state.acquisition=null;closeModal();save();render();
+}
+function courtOpt(k){
+  const c=state.court;if(!c)return;
+  let y=c.years,msg='';
+  if(k==='plead'){y=Math.max(1,Math.round(y*.7));msg='认罪，从轻判处 '+y+' 年。';}
+  else if(k==='lawyer'){
+    if(state.cash>=20000){state.cash-=20000;if(chance(.55)){y=0;msg='律师找到了程序瑕疵，当庭释放。';}else msg='律师尽力了，维持 '+y+' 年刑期。';}
+    else{toast('现金不足，只能自行辩护','bad');return;}
+  }else{if(chance(.4)){y=0;msg='证据不足，无罪释放。';}else{y=Math.round(y*1.4);msg='抗辩失败，刑期加重到 '+y+' 年。';}}
+  if(y>0){state.career.prison+=y;state.job=null;addRibbon('b11');}
+  state.court=null;addLog('出庭：'+msg,'bad');toast(msg,y>0?'bad':'good');
+  closeModal();save();render();
+}
+
+/* ================= 事件绑定 ================= */
+const H={
+ next:()=>nextYear(),
+ tab:id=>{state.tab=id;save();render();document.getElementById('screen').scrollTop=0;},
+ group:id=>showGroupSheet(id),
+ run:arg=>{const [g,a]=arg.split(':');runAct(g,a);},
+ runSheet:arg=>{closeModal();const [g,a]=arg.split(':');runAct(g,a);},
+ relOpen:id=>showRelOverlay(id),
+ relAct:arg=>{const [id,a]=arg.split(':');relAct(id,a);},
+ proposeDirect:id=>{const p=state.rels.find(r=>r.id===id);if(p&&p.type==='partner'){runAct('social','proposeDirect');closeModal();}},
+ apply:id=>{if(state.pendingEventId||state.interview||state.acquisition||state.court){toast('请先处理当前事件');return;}openInterview(id,false);},
+ applySpecial:id=>{if(state.pendingEventId||state.interview||state.acquisition||state.court){toast('请先处理当前事件');return;}openInterview(id,true);},
+ answer:i=>answer(Number(i)),
+ eventOpt:i=>chooseEvent(Number(i)),
+ courtOpt:i=>courtOpt(i),
+ acq:v=>resolveAcq(v==='yes'),
+ nextGen:id=>nextGen(id),
+ showMarket:()=>showMarketOverlay(),
+ showStartup:()=>showStartupOverlay(),
+ select:id=>{state.selected=id;save();render();showMarketOverlay();},
+ trade:arg=>openTrade(arg),
+ qty:k=>{if(!tradeCtx)return;const el=document.getElementById('tradeQty');
+   el.value=k==='half'?Math.floor(tradeCtx.max/2):k==='all'?tradeCtx.max:Math.min(tradeCtx.max,1000);updateEst();},
+ tradeConfirm:()=>confirmTrade(),
+ backMarket:()=>{tradeCtx=null;showMarketOverlay();},
+ closeModal:()=>{closeModal();tradeCtx=null;},
+ draftInd:i=>{state.draftIndustry=Number(i);save();render();showStartupOverlay();},
+ found:t=>foundStartup(Number(t)),
+ startupAct:a=>startupAct(a),
+ doVacation:id=>doVacation(id),doDate:id=>doDate(id),doGift:id=>doGift(id),doPet:id=>doPet(id),
+ doMove:i=>doMove(Number(i)),doHouse:id=>doHouse(id),doCar:id=>doCar(id),doCasino:n=>doCasino(n),
+ doCrypto:n=>doCrypto(n),doBank:n=>doBank(n),doDonate:n=>doDonate(n),doSell:k=>doSell(k),doArt:n=>doArt(n),doWill:v=>doWill(v),doHorse:i=>doHorse(i),doRoulette:k=>doRoulette(k),doScratch:i=>doScratch(i),doQuiz:i=>doQuiz(i),
+ quit:()=>{closeModal();addLog('辞去了'+(state.job?state.job.title:'工作')+'。','info');state.job=null;state.perf=0;toast('已离职');save();render();},
+ doDivorce:()=>doDivorce(),
+ save:()=>{save();toast('进度已保存','good');},
+ reset:()=>showNewLifeModal(),
+ randomLife:()=>beginLife({}),
+ startCustom:()=>startCustomLife(),
+ doReset:()=>beginLife({}),
+ keepLife:()=>{closeModal();toast('就用这个随机人生');}
+};
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]');if(!el)return;
+  const fn=H[el.dataset.act];if(fn&&!el.disabled)fn(el.dataset.id);
+});
+document.addEventListener('input',e=>{if(e.target.id==='tradeQty')updateEst();});
+
+/* ================= 启动 ================= */
+const hadSave=load();
+if(!hadSave){
+  state=newState();
+  addLog('你出生在 '+state.city+'，'+state.country+'。父亲是'+state.rels[0].job+'，母亲是'+state.rels[1].job+'。','life');
+  addLog('家里条件'+(state.familyWealth>=4?'相当不错':state.familyWealth>=2?'还算过得去':'比较紧张')+'。人生从 0 岁开始。','life');
+  addLog('提示：点「年龄 +1」长大一岁，在「活动」里选择要做的事。','info');
+  save();
+}
+render();
+if(state.pendingEventId)showEventModal();
+else if(state.interview)renderInterview();
+else if(state.acquisition){showModal('收购邀约',state.startup.name,
+ `<div class="evtext">对方出价 <b class="up">${fmt(state.acquisition.offer)}</b> 收购你的全部股权。</div>`,
+ `<button class="btn" data-act="acq" data-id="no">拒绝</button><button class="btn primary" data-act="acq" data-id="yes">接受</button>`);}
+else if(state.court)showCourt();
+else if(!state.alive)showObituary();
+else if(!hadSave)showNewLifeModal();
+else if(state.age>0)toast('已恢复上次的人生进度');
+</script>
+</body>
+</html>
