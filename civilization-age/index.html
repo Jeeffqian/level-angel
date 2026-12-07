@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>文明时代</title>
+  <meta name="description" content="回合制大战略：在真实世界地图上选择一个文明，通过内政、征兵、行军与外交征服世界。支持离线游玩。" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#121923" />
+  <meta name="format-detection" content="telephone=no" />
+  <!-- PWA：安装到桌面、离线运行 -->
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="application-name" content="文明时代" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="文明时代" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <!-- iOS 启动画面（由 scripts/build-icons.mjs 生成） -->
+  <!-- splash:start -->
+  <!-- splash:end -->
+  <script src="./boot-guard.js"></script>
+  <script type="module" crossorigin src="./assets/index-B4xbo16L.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/platform-compat-O6IwToId.js">
+  <link rel="stylesheet" crossorigin href="./assets/index-DPf6sMnx.css">
+</head>
+<body data-mode="menu">
+  <div id="map"></div>
+  <div id="vignette"></div>
+  <div id="loading">
+    <div class="logo"><span>文明时代</span><small>AGE OF CIVILIZATIONS</small></div>
+    <div class="loadbar"><i></i></div>
+    <p>正在绘制世界…</p>
+  </div>
+  <header id="hud" hidden></header>
+  <button id="menu-launcher" data-act="menu" aria-label="打开主菜单">☰ 主菜单</button>
+  <div id="pick" hidden>
+    <div id="pick-tools" class="corner tl"><button data-act="random">🎲 随机文明</button><button id="pick-search" data-act="search-civilization"><svg class="pick-search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><span>搜索文明</span></button></div>
+    <div id="pick-top" class="topbar"></div>
+    <p class="pick-hint">点击地图选择一个文明</p>
+    <button id="pick-mode" class="corner tr" data-act="pick-mode">地图模式</button>
+    <aside id="pick-card"></aside>
+    <div class="corner bl"><button data-act="settings">选项</button><button data-act="back">返回</button></div>
+    <button class="corner br play" data-act="start">开 始</button>
+  </div>
+  <section id="panel" hidden></section>
+  <div id="legend" hidden></div>
+  <div id="coach" hidden></div>
+  <div id="modes" hidden></div>
+  <div id="editor" hidden>
+    <div id="editor-top" class="topbar"></div>
+    <aside id="editor-card" aria-label="地图编辑工具"></aside>
+  </div>
+  <nav id="controls">
+    <div class="zoom">
+      <button class="icon" data-act="zoom-in" title="放大 (E)">＋</button>
+      <button class="icon" data-act="zoom-out" title="缩小 (Q)">－</button>
+      <button class="icon" data-act="home" title="回到首都 (H)">🏠</button>
+    </div>
+    <div class="tools play-only">
+      <button id="mapmode" data-act="mapmode" title="地图模式 (1-9)">🗺️<span> 政治</span></button>
+      <button id="play-search" data-act="search-civilization" title="搜索文明并定位地图" aria-label="搜索文明"><svg class="civilization-search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><span>搜索</span></button>
+      <button data-act="overview" title="国家总览：胜利进度、外交、领地、排行">📜<span> 总览</span></button>
+      <button data-act="tech" title="科技 (T)">🔬<span> 科技</span></button>
+      <button class="tool-budget" data-act="budget" title="预算与政体">💰<span> 预算</span></button>
+      <button data-act="next-army" title="下一支可用部队 (N)">⚑<span> 部队</span></button>
+    </div>
+    <button id="endturn" class="endturn play-only" data-act="endturn" title="结束回合 (Enter)">结束回合</button>
+  </nav>
+  <div id="banner"></div>
+  <div id="tip" hidden></div>
+  <div id="toasts" role="status" aria-live="polite" aria-atomic="false"></div>
+  <div id="update" hidden></div>
+  <div id="modal" hidden></div>
+</body>
+</html>
